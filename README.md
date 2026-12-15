@@ -2,6 +2,8 @@
 
 Personal portfolio projects (December 2026) demonstrating production-style AI engineering across retrieval, agents, fine-tuning, streaming ML, and platform tooling.
 
+Portfolio: https://deepthi-k-portfolio.vercel.app/
+
 | Project | What it does | Key skills |
 |---|---|---|
 | [rag-doc-qa](rag-doc-qa/) | Retrieval-augmented generation service: document ingestion, chunking, embeddings, FAISS vector search, cited LLM answers via FastAPI, plus an offline evaluation script | RAG, LangChain, FAISS, FastAPI, LLM evaluation |
