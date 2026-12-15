@@ -1,0 +1,103 @@
+# recsys-ranking-lab
+
+A recommendation system built from scratch in Python: synthetic interaction
+data with known ground-truth preferences, collaborative filtering, matrix
+factorization, a learning-to-rank style re-ranking stage, and a proper
+ranking evaluation suite (Precision@K, Recall@K, NDCG@K, MAP, coverage).
+
+This is a personal portfolio project by Deepthi K, built in public over 30
+days (Dec 15, 2026 - Jan 14, 2027) with one commit per day. It is a learning
+and demonstration project, not production work experience.
+
+## Why synthetic data
+
+No external dataset downloads: `data.py` generates user-item interactions
+from a latent topic model, so the true preference structure is known and
+every model's job is measurable - recover the preferences well enough that
+held-out items rank at the top. Users get Dirichlet preference vectors over
+12 topics, items get topic mixes plus Zipf-distributed popularity, and
+ratings are derived from the resulting affinity plus noise.
+
+## Architecture
+
+```
+data.py       synthetic interaction generator + per-user train/test split
+models.py     BaseRecommender interface + popularity baseline (Day 1)
+              -> user/item kNN CF (Week 2), SVD factorization (Week 3)
+ranking.py    score blending + MMR diversification (Week 3)
+evaluate.py   Precision@K, Recall@K, NDCG@K, MAP, coverage (Week 4)
+main.py       end-to-end run printing the model comparison table (Week 4)
+```
+
+Every model shares one interface - `fit(train)`, `score(user)`,
+`recommend(user, n)` - so models are interchangeable behind the ranking
+stage and the evaluator.
+
+## How to run
+
+```bash
+pip install -r requirements.txt   # numpy and pandas only
+python main.py                    # Day 1: data + popularity baseline
+```
+
+## Design choices
+
+- **numpy/pandas only.** The point is to show the math directly (cosine
+  neighborhoods, truncated SVD) instead of hiding it inside a framework.
+- **Bayesian-smoothed popularity baseline.** A raw "most rated" list is a
+  weak baseline; smoothing low-count items toward a neutral rating makes
+  the baseline honest, so beating it means something.
+- **Per-user holdout split.** Each user keeps most interactions in train
+  and a random slice in test, so ranking metrics reflect personalization
+  rather than global popularity leakage.
+
+## 30-day build roadmap
+
+### Week 1 (Dec 15-21): Data + baselines
+- Day 1: Project scaffold, synthetic data generator, popularity baseline, roadmap
+- Day 2: Data validation tests and interaction statistics report
+- Day 3: Random and most-recent baselines; baseline comparison harness
+- Day 4: Content-based recommender using item topic vectors
+- Day 5: Cold-start handling (new user / new item fallbacks)
+- Day 6: Config-driven runs (argparse flags for data size, seed, K)
+- Day 7: Week 1 cleanup, docstrings, README update
+
+### Week 2 (Dec 22-28): Collaborative filtering
+- Day 8: User-based kNN with cosine similarity
+- Day 9: Item-based kNN with top-k similarity sparsification
+- Day 10: Similarity variants (Pearson, adjusted cosine) compared
+- Day 11: Neighborhood size (k) sweep and sensitivity notes
+- Day 12: Rating prediction (RMSE/MAE) alongside ranking output
+- Day 13: Handling sparse users and similarity shrinkage
+- Day 14: Week 2 cleanup and intermediate results table
+
+### Week 3 (Dec 29 - Jan 4): Matrix factorization + ranking
+- Day 15: SVD matrix factorization (numpy truncated SVD)
+- Day 16: Latent factor count sweep; factor interpretability notes
+- Day 17: Score blending across models (linear learning-to-rank stage)
+- Day 18: Blend weight tuning on a validation split
+- Day 19: MMR diversification re-ranking
+- Day 20: Popularity-bias and long-tail analysis of the blended ranker
+- Day 21: Week 3 cleanup and intermediate results table
+
+### Week 4 (Jan 5-11): Evaluation suite
+- Day 22: evaluate.py - Precision@K and Recall@K
+- Day 23: NDCG@K and MAP
+- Day 24: Catalog coverage and novelty metrics
+- Day 25: Full model comparison table in main.py
+- Day 26: K-sensitivity analysis (K = 5, 10, 20, 50)
+- Day 27: Error analysis - where each model fails, per user segment
+- Day 28: Reproducibility pass (fixed seeds, deterministic output)
+
+### Final days (Jan 12-14): Polish and docs
+- Day 29: README final pass - results, design trade-offs, limitations
+- Day 30: Interview talking points, code cleanup, v1.0 tag
+
+## Interview talking points (growing with the project)
+
+- Why a popularity baseline still matters: it is the reference every
+  personalized model must beat, and with smoothing it is not a strawman.
+- Why ranking metrics (NDCG, MAP) instead of only RMSE: users see ordered
+  lists, so position-discounted metrics match the actual product surface.
+- The two-stage design (candidate generation, then ranking) mirrors how
+  production recommenders separate recall from precision.
