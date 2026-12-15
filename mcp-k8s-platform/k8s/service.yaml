@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: model-service
+spec:
+  type: ClusterIP                  # reachable inside the cluster; an Ingress
+                                   # or LoadBalancer would expose it externally
+  selector:
+    app: model-service             # routes to pods with this label
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000

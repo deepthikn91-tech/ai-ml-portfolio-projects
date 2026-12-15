@@ -1,0 +1,8 @@
+transformers>=4.40
+peft>=0.10
+trl>=0.8
+datasets>=2.19
+accelerate>=0.29
+torch>=2.2
+wandb>=0.16
+ragas>=0.1

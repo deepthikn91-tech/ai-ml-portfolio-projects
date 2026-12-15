@@ -1,0 +1,37 @@
+Orion Analytics - Employee Handbook (Sample Document)
+
+This is a fictional sample document included so the RAG demo has something
+to index. Any document set can be dropped into this folder instead.
+
+Time Off
+New employees receive 15 days of paid vacation per year. After three years
+of service, vacation increases to 20 days per year. Employees also receive
+10 paid sick days annually, which do not roll over to the next year.
+Unused vacation days roll over up to a maximum of 5 days.
+
+Remote Work
+Employees may work remotely up to three days per week with manager approval.
+Fully remote arrangements require written approval from the department head.
+All employees must be available during core hours, 10:00 to 15:00 in their
+local time zone, regardless of work location.
+
+Equipment
+The company provides a laptop and one external monitor to every employee.
+A home-office stipend of 500 dollars is available once per year for desk,
+chair, or peripheral purchases. Equipment remains company property and must
+be returned at the end of employment.
+
+Onboarding
+New hires complete a two-week onboarding program. Each new hire is assigned
+a buddy from their team for the first month. Access to production systems is
+granted after the security training module is completed and passed.
+
+Expenses
+Business expenses must be submitted within 30 days of purchase. Receipts are
+required for any expense over 25 dollars. Travel expenses require pre-approval
+from a manager before booking.
+
+Security
+All employees must enable multi-factor authentication on company accounts.
+Passwords must be at least 12 characters and rotated every 12 months.
+Suspected phishing emails should be forwarded to the security team.

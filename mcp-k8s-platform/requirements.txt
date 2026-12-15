@@ -1,0 +1,6 @@
+mcp>=1.2
+fastapi>=0.110
+uvicorn>=0.29
+streamlit>=1.33
+requests>=2.31
+pydantic>=2.6

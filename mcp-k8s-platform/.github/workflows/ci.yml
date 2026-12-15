@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies and lint
+        run: |
+          pip install -r requirements.txt flake8
+          flake8 mcp_server.py app/ --max-line-length=100
+
+      - name: Byte-compile all Python sources
+        run: python -m compileall mcp_server.py app/
+
+      - name: Build the Docker image
+        run: docker build -t portfolio/model-service:latest .
