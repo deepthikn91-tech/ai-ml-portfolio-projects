@@ -27,6 +27,8 @@ ratings are derived from the resulting affinity plus noise.
 
 ```
 data.py       synthetic interaction generator + per-user train/test split
+stats.py      interaction statistics + split health report (Day 2)
+tests/        data validation tests for the generator and split (Day 2)
 models.py     BaseRecommender interface + popularity baseline (Day 1)
               -> user/item kNN CF (Week 2), SVD factorization (Week 3)
 ranking.py    score blending + MMR diversification (Week 3)
@@ -43,7 +45,19 @@ stage and the evaluator.
 ```bash
 pip install -r requirements.txt   # numpy and pandas only
 python main.py                    # Day 1: data + popularity baseline
+python stats.py                   # Day 2: dataset + split statistics report
+python -m unittest discover -s tests -v   # Day 2: data validation tests
 ```
+
+## Dataset snapshot (Day 2, default seed)
+
+300 users x 200 items, 9,000 interactions, density 0.1500. Ratings skew
+low (mean 2.24) because affinities are min-max scaled before rating
+quantization. Popularity is genuinely long-tailed: per-item counts run
+22-202, the top 10% of items take 21.1% of interactions, and the
+item-count Gini is 0.193 - concentrated enough for the popularity
+baseline to be a real reference, not a strawman. The split holds out
+exactly 20% per user with zero overlapping user-item pairs.
 
 ## Design choices
 
@@ -59,8 +73,8 @@ python main.py                    # Day 1: data + popularity baseline
 ## 30-day build roadmap
 
 ### Week 1 (Dec 15-21): Data + baselines
-- Day 1: Project scaffold, synthetic data generator, popularity baseline, roadmap
-- Day 2: Data validation tests and interaction statistics report
+- [x] Day 1: Project scaffold, synthetic data generator, popularity baseline, roadmap
+- [x] Day 2: Data validation tests and interaction statistics report
 - Day 3: Random and most-recent baselines; baseline comparison harness
 - Day 4: Content-based recommender using item topic vectors
 - Day 5: Cold-start handling (new user / new item fallbacks)
