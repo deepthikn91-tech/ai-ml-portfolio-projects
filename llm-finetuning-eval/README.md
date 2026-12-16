@@ -1,5 +1,10 @@
 # LLM Fine-Tuning (LoRA/PEFT) + Evaluation Harness
 
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/deepthikn91-tech/ai-ml-portfolio-projects/blob/main/llm-finetuning-eval/run_in_colab.ipynb)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/deepthikn91-tech/ai-ml-portfolio-projects)
+
+Codespaces opens the whole repo - cd into this folder and follow the Run steps below.
+
 A personal portfolio project (built December 2026) that demonstrates the full
 fine-tuning workflow on a small scale: parameter-efficient fine-tuning of an
 open language model, followed by a structured evaluation comparing the base
