@@ -1,5 +1,10 @@
 # Kafka Streaming ML Inference Pipeline
 
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/deepthikn91-tech/ai-ml-portfolio-projects/blob/main/kafka-streaming-ml/run_in_colab.ipynb)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/deepthikn91-tech/ai-ml-portfolio-projects)
+
+Codespaces opens the whole repo - cd into this folder and follow the Run steps below.
+
 A personal portfolio project (built December 2026) demonstrating a real-time
 ML inference pipeline: events stream through Apache Kafka, a scikit-learn
 model scores each event as it arrives, and a monitoring layer watches the
