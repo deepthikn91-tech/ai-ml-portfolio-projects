@@ -1,5 +1,10 @@
 # recsys-ranking-lab
 
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/deepthikn91-tech/ai-ml-portfolio-projects/blob/main/recsys-ranking-lab/run_in_colab.ipynb)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/deepthikn91-tech/ai-ml-portfolio-projects)
+
+Codespaces opens the whole repo - cd into this folder and follow the Run steps below.
+
 A recommendation system built from scratch in Python: synthetic interaction
 data with known ground-truth preferences, collaborative filtering, matrix
 factorization, a learning-to-rank style re-ranking stage, and a proper
