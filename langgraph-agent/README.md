@@ -1,5 +1,10 @@
 # LangGraph Multi-Step Tool-Calling Agent
 
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/deepthikn91-tech/ai-ml-portfolio-projects/blob/main/langgraph-agent/run_in_colab.ipynb)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/deepthikn91-tech/ai-ml-portfolio-projects)
+
+Codespaces opens the whole repo - cd into this folder and follow the Run steps below.
+
 An agent built as a LangGraph state graph: a planner decomposes a task into
 tool steps, an executor runs them, and a human-in-the-loop approval
 checkpoint pauses execution before any database query runs. State is
