@@ -1,5 +1,10 @@
 # MCP Server + Model Service Platform (Kubernetes, CI/CD)
 
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/deepthikn91-tech/ai-ml-portfolio-projects/blob/main/mcp-k8s-platform/run_in_colab.ipynb)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/deepthikn91-tech/ai-ml-portfolio-projects)
+
+Codespaces opens the whole repo - cd into this folder and follow the Run steps below.
+
 A personal portfolio project (built December 2026) that connects three
 pieces of the modern AI platform stack: a **Model Context Protocol (MCP)**
 server that exposes tools to LLM applications, a **FastAPI** model service
