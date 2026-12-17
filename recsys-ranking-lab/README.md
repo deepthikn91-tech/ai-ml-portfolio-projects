@@ -30,7 +30,10 @@ data.py       synthetic interaction generator + per-user train/test split
 stats.py      interaction statistics + split health report (Day 2)
 tests/        data validation tests for the generator and split (Day 2)
 models.py     BaseRecommender interface + popularity baseline (Day 1)
+              + random and most-recent baselines (Day 3)
               -> user/item kNN CF (Week 2), SVD factorization (Week 3)
+compare_baselines.py  baseline comparison harness - P@K, R@K, hit rate,
+              coverage for any model set on a shared split (Day 3)
 ranking.py    score blending + MMR diversification (Week 3)
 evaluate.py   Precision@K, Recall@K, NDCG@K, MAP, coverage (Week 4)
 main.py       end-to-end run printing the model comparison table (Week 4)
@@ -46,8 +49,27 @@ stage and the evaluator.
 pip install -r requirements.txt   # numpy and pandas only
 python main.py                    # Day 1: data + popularity baseline
 python stats.py                   # Day 2: dataset + split statistics report
-python -m unittest discover -s tests -v   # Day 2: data validation tests
+python compare_baselines.py       # Day 3: baseline comparison table
+python -m unittest discover -s tests -v   # Day 2-3: validation + baseline tests
 ```
+
+## Baseline snapshot (Day 3, default seed, K = 10)
+
+| model | P@10 | R@10 | Hit@10 | Cov@10 |
+|---|---|---|---|---|
+| random | 0.0360 | 0.0600 | 0.3233 | 0.0750 |
+| most_recent | 0.0340 | 0.0567 | 0.2967 | 0.1300 |
+| popularity | 0.1033 | 0.1722 | 0.7233 | 0.1000 |
+
+Popularity scores about 2.9x the random floor on Precision@10 - the
+reference every personalized model from Week 2 on must beat. Most-recent
+lands at the random floor, as expected: the generator carries no
+timestamp, so recency here is train-stream order (an item's last
+appearance position), and that order holds no preference signal. Two
+honesty notes: random scores are drawn once in `fit`, so coverage is
+low because every user sees the same random ordering minus seen items;
+and coverage is low for all three baselines because each serves one
+global list - personalization is what widens catalog coverage.
 
 ## Dataset snapshot (Day 2, default seed)
 
@@ -75,7 +97,7 @@ exactly 20% per user with zero overlapping user-item pairs.
 ### Week 1 (Dec 15-21): Data + baselines
 - [x] Day 1: Project scaffold, synthetic data generator, popularity baseline, roadmap
 - [x] Day 2: Data validation tests and interaction statistics report
-- Day 3: Random and most-recent baselines; baseline comparison harness
+- [x] Day 3: Random and most-recent baselines; baseline comparison harness
 - Day 4: Content-based recommender using item topic vectors
 - Day 5: Cold-start handling (new user / new item fallbacks)
 - Day 6: Config-driven runs (argparse flags for data size, seed, K)
@@ -116,6 +138,10 @@ exactly 20% per user with zero overlapping user-item pairs.
 
 - Why a popularity baseline still matters: it is the reference every
   personalized model must beat, and with smoothing it is not a strawman.
+- Why build the comparison harness before the models: a harness written
+  after a model exists gets tuned to flatter it; Day 3's table (random
+  0.036, most-recent 0.034, popularity 0.103 on P@10) was fixed before
+  any personalized model was written.
 - Why ranking metrics (NDCG, MAP) instead of only RMSE: users see ordered
   lists, so position-discounted metrics match the actual product surface.
 - The two-stage design (candidate generation, then ranking) mirrors how
