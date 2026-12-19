@@ -9,9 +9,10 @@ Every model implements:
 
 Day 1 ships the shared base class and the popularity baseline. Day 3
 adds the random and most-recent baselines, so Week 1 has a complete
-reference set before any personalized model arrives. Planned additions
-(see the 30-day roadmap in README.md): user/item kNN collaborative
-filtering in Week 2, SVD matrix factorization in Week 3.
+reference set before any personalized model arrives. Day 4 adds the
+first personalized model, the content-based recommender. Planned
+additions (see the 30-day roadmap in README.md): user/item kNN
+collaborative filtering in Week 2, SVD matrix factorization in Week 3.
 """
 
 from __future__ import annotations
@@ -133,3 +134,91 @@ class MostRecentRecommender(BaseRecommender):
 
     def score(self, user: int) -> np.ndarray:
         return self.recency_.copy()
+
+
+class ContentBasedRecommender(BaseRecommender):
+    """Personalized model (Day 4): match user profiles to item topics.
+
+    This is the project's first personalized model. It uses the item
+    topic vectors produced by the generator in ``data.py`` (in a real
+    catalog these would come from tags, descriptions, or metadata
+    features) and builds one profile per user:
+
+    * centre each rating on that user's own mean, so a generous rater
+      and a harsh rater produce comparable profiles and low ratings
+      actively push the profile *away* from an item's topics,
+    * take the rating-weighted sum of the topic vectors of the items
+      the user interacted with, then L2-normalise it.
+
+    An item's score is the dot product of the user's profile with the
+    item's topic vector (topic vectors are L1-normalised by the
+    generator, so the dot product is a cosine-like affinity on a
+    comparable scale across items). Because the generator's ground
+    truth affinity *is* ``user_prefs @ item_topics.T`` plus a
+    popularity bias the topics cannot see, Day 4 measures both how
+    well profiles recover preferences and where the topic-only
+    ceiling sits - see the Day 4 snapshot in the README for the
+    (negative, and informative) result.
+
+    Two honest limits, both revisited later in the roadmap:
+
+    * a user with no train interactions (or whose centred ratings
+      cancel out) has no profile direction; ``score`` falls back to
+      the Bayesian-smoothed popularity ordering for that user. Proper
+      cold-start handling is Day 5's job - this fallback only keeps
+      the interface total.
+    * the model can only recommend inside the topic space it is
+      given: it never discovers a taste the features do not express,
+      which is the classic content-based filter-bubble limitation
+      that collaborative filtering (Week 2) is meant to complement.
+    """
+
+    def __init__(self, item_topics: np.ndarray) -> None:
+        topics = np.asarray(item_topics, dtype=np.float64)
+        if topics.ndim != 2:
+            raise ValueError("item_topics must be a 2-D (n_items, n_topics) array")
+        if not np.isfinite(topics).all():
+            raise ValueError("item_topics must contain only finite values")
+        self.item_topics = topics
+
+    def fit(self, train: pd.DataFrame) -> "ContentBasedRecommender":
+        super().fit(train)
+        if self.item_topics.shape[0] < self.n_items:
+            raise ValueError(
+                f"item_topics has {self.item_topics.shape[0]} rows but the "
+                f"train frame references item id {self.n_items - 1}"
+            )
+        if self.item_topics.shape[0] > self.n_items:
+            # The catalog can hold items nobody interacted with in
+            # train; widen the matrix so they stay recommendable.
+            extra = self.item_topics.shape[0] - self.n_items
+            self.matrix_ = np.pad(self.matrix_, ((0, 0), (0, extra)))
+            self.n_items = self.item_topics.shape[0]
+        n_topics = self.item_topics.shape[1]
+        profiles = np.zeros((self.n_users, n_topics), dtype=np.float64)
+        for user, group in train.groupby("user"):
+            weights = group["rating"].to_numpy(dtype=np.float64)
+            weights = weights - weights.mean()
+            vectors = self.item_topics[group["item"].to_numpy()]
+            profiles[int(user)] = weights @ vectors
+        norms = np.linalg.norm(profiles, axis=1, keepdims=True)
+        self.profiles_ = np.divide(
+            profiles, norms, out=np.zeros_like(profiles), where=norms > 0
+        )
+        self.has_profile_ = (norms.ravel() > 0)
+        # Popularity fallback for profile-less users (see class docstring).
+        counts = (self.matrix_ > 0).sum(axis=0)
+        means = np.divide(
+            self.matrix_.sum(axis=0),
+            counts,
+            out=np.zeros(self.n_items),
+            where=counts > 0,
+        )
+        smoothed = (means * counts + 3.0 * 5.0) / (counts + 5.0)
+        self.popularity_ = smoothed * np.log1p(counts)
+        return self
+
+    def score(self, user: int) -> np.ndarray:
+        if 0 <= user < self.n_users and self.has_profile_[user]:
+            return self.item_topics @ self.profiles_[user]
+        return self.popularity_.copy()

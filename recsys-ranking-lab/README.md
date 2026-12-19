@@ -31,9 +31,12 @@ stats.py      interaction statistics + split health report (Day 2)
 tests/        data validation tests for the generator and split (Day 2)
 models.py     BaseRecommender interface + popularity baseline (Day 1)
               + random and most-recent baselines (Day 3)
+              + content-based recommender on item topic vectors (Day 4)
               -> user/item kNN CF (Week 2), SVD factorization (Week 3)
 compare_baselines.py  baseline comparison harness - P@K, R@K, hit rate,
               coverage for any model set on a shared split (Day 3)
+compare_content.py  content-based vs baselines on the same harness,
+              plus an oracle ceiling probe using true prefs (Day 4)
 ranking.py    score blending + MMR diversification (Week 3)
 evaluate.py   Precision@K, Recall@K, NDCG@K, MAP, coverage (Week 4)
 main.py       end-to-end run printing the model comparison table (Week 4)
@@ -50,7 +53,8 @@ pip install -r requirements.txt   # numpy and pandas only
 python main.py                    # Day 1: data + popularity baseline
 python stats.py                   # Day 2: dataset + split statistics report
 python compare_baselines.py       # Day 3: baseline comparison table
-python -m unittest discover -s tests -v   # Day 2-3: validation + baseline tests
+python compare_content.py         # Day 4: content-based vs baselines + oracle
+python -m unittest discover -s tests -v   # Day 2-4: validation + model tests
 ```
 
 ## Baseline snapshot (Day 3, default seed, K = 10)
@@ -70,6 +74,28 @@ honesty notes: random scores are drawn once in `fit`, so coverage is
 low because every user sees the same random ordering minus seen items;
 and coverage is low for all three baselines because each serves one
 global list - personalization is what widens catalog coverage.
+
+## Content-based snapshot (Day 4, default seed, K = 10)
+
+| model | P@10 | R@10 | Hit@10 | Cov@10 |
+|---|---|---|---|---|
+| popularity | 0.1033 | 0.1722 | 0.7233 | 0.1000 |
+| content_based | 0.0323 | 0.0539 | 0.2967 | 0.8500 |
+| oracle_prefs (ceiling probe) | 0.0413 | 0.0689 | 0.3533 | 0.9000 |
+
+Day 4's result is a negative one, reported as measured: the first
+personalized model does **not** beat popularity on Precision@10. The
+oracle row is the diagnostic that matters - scoring with the
+generator's *true* user preference vectors (which no fitted model can
+access) still reaches only 0.0413, because held-out interactions were
+sampled with a popularity bias that topic vectors carry no
+information about, and the dense Dirichlet topic mixes give a topic
+affinity spread (std ~0.03) that is small next to the rating noise.
+So the shortfall is in the signal, not mainly in profile estimation.
+What content-based does deliver is personalization: coverage rises
+from 0.1000 to 0.8500 of the catalog. The fix this points to is
+blending topic and popularity/collaborative signals, which is Week
+3's learning-to-rank stage - not a better profile estimator.
 
 ## Dataset snapshot (Day 2, default seed)
 
@@ -98,7 +124,7 @@ exactly 20% per user with zero overlapping user-item pairs.
 - [x] Day 1: Project scaffold, synthetic data generator, popularity baseline, roadmap
 - [x] Day 2: Data validation tests and interaction statistics report
 - [x] Day 3: Random and most-recent baselines; baseline comparison harness
-- Day 4: Content-based recommender using item topic vectors
+- [x] Day 4: Content-based recommender using item topic vectors
 - Day 5: Cold-start handling (new user / new item fallbacks)
 - Day 6: Config-driven runs (argparse flags for data size, seed, K)
 - Day 7: Week 1 cleanup, docstrings, README update
@@ -144,5 +170,9 @@ exactly 20% per user with zero overlapping user-item pairs.
   any personalized model was written.
 - Why ranking metrics (NDCG, MAP) instead of only RMSE: users see ordered
   lists, so position-discounted metrics match the actual product surface.
+- Why an oracle ceiling probe belongs in an evaluation: when a model
+  underperforms, scoring with the ground-truth preferences separates
+  "the estimator is weak" from "the features cannot carry the signal" -
+  Day 4's content-based model failed the second way, not the first.
 - The two-stage design (candidate generation, then ranking) mirrors how
   production recommenders separate recall from precision.
