@@ -37,6 +37,12 @@ compare_baselines.py  baseline comparison harness - P@K, R@K, hit rate,
               coverage for any model set on a shared split (Day 3)
 compare_content.py  content-based vs baselines on the same harness,
               plus an oracle ceiling probe using true prefs (Day 4)
+cold_start.py confidence-blended popularity fallback for sparse/new
+              users, content placement for new items, onboarding
+              seed-rating profiles (Day 5)
+compare_cold_start.py  warmth simulation (keep 0/1/3/5 interactions
+              for sampled users): popularity vs raw content vs the
+              Day 5 blended wrapper (Day 5)
 ranking.py    score blending + MMR diversification (Week 3)
 evaluate.py   Precision@K, Recall@K, NDCG@K, MAP, coverage (Week 4)
 main.py       end-to-end run printing the model comparison table (Week 4)
@@ -54,7 +60,8 @@ python main.py                    # Day 1: data + popularity baseline
 python stats.py                   # Day 2: dataset + split statistics report
 python compare_baselines.py       # Day 3: baseline comparison table
 python compare_content.py         # Day 4: content-based vs baselines + oracle
-python -m unittest discover -s tests -v   # Day 2-4: validation + model tests
+python compare_cold_start.py      # Day 5: cold-start warmth simulation
+python -m unittest discover -s tests -v   # Day 2-5: validation + model tests
 ```
 
 ## Baseline snapshot (Day 3, default seed, K = 10)
@@ -97,6 +104,37 @@ from 0.1000 to 0.8500 of the catalog. The fix this points to is
 blending topic and popularity/collaborative signals, which is Week
 3's learning-to-rank stage - not a better profile estimator.
 
+## Cold-start snapshot (Day 5, default seed, K = 10)
+
+Warmth simulation: 100 sampled users keep only the first m of their
+train interactions; metrics run over all test users, so the effect is
+diluted by the warm majority and rows compare strategies, not warmth
+levels in absolute terms.
+
+| keep | model | P@10 | R@10 | Cov@10 |
+|---|---|---|---|---|
+| 0 | popularity | 0.0957 | 0.1594 | 0.0950 |
+| 0 | content_raw | 0.0530 | 0.0883 | 0.7950 |
+| 0 | cold_start | 0.0597 | 0.0994 | 0.7750 |
+| 1 | cold_start | 0.0593 | 0.0989 | 0.7750 |
+| 3 | cold_start | 0.0593 | 0.0989 | 0.7750 |
+| 5 | content_raw | 0.0333 | 0.0556 | 0.8750 |
+| 5 | cold_start | 0.0560 | 0.0933 | 0.8100 |
+
+The blended wrapper beats the raw content model on Precision@10 at
+every warmth level (e.g. 0.0597 vs 0.0530 at keep=0, 0.0560 vs 0.0333
+at keep=5) while keeping most of its coverage advantage over
+popularity (0.78-0.81 vs 0.095). It still does not beat popularity on
+precision - Day 4's finding stands: on this generator the topic
+signal is weak next to the popularity bias, and blending limits the
+damage rather than reversing it. Two honesty notes: the default
+split has **zero** cold items (the generator is dense enough that
+every item appears in train), so the new-item placement path is
+verified by unit tests on hand-built sparse data, not by this table;
+and a new user's very first list is popularity unless they provide
+onboarding seed ratings, which is the correct default - there is no
+personal signal to invent.
+
 ## Dataset snapshot (Day 2, default seed)
 
 300 users x 200 items, 9,000 interactions, density 0.1500. Ratings skew
@@ -125,7 +163,7 @@ exactly 20% per user with zero overlapping user-item pairs.
 - [x] Day 2: Data validation tests and interaction statistics report
 - [x] Day 3: Random and most-recent baselines; baseline comparison harness
 - [x] Day 4: Content-based recommender using item topic vectors
-- Day 5: Cold-start handling (new user / new item fallbacks)
+- [x] Day 5: Cold-start handling (new user / new item fallbacks)
 - Day 6: Config-driven runs (argparse flags for data size, seed, K)
 - Day 7: Week 1 cleanup, docstrings, README update
 
@@ -176,3 +214,8 @@ exactly 20% per user with zero overlapping user-item pairs.
   Day 4's content-based model failed the second way, not the first.
 - The two-stage design (candidate generation, then ranking) mirrors how
   production recommenders separate recall from precision.
+- Why cold-start is a blending problem, not a special case: a user
+  with two ratings has a profile, it is just mostly noise. Day 5's
+  confidence weight (n / (n + 5)) makes trust continuous - popularity
+  at zero history, half-and-half at five interactions - instead of a
+  hard switch that flips behaviour the day a threshold is crossed.

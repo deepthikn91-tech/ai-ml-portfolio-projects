@@ -10,9 +10,11 @@ Every model implements:
 Day 1 ships the shared base class and the popularity baseline. Day 3
 adds the random and most-recent baselines, so Week 1 has a complete
 reference set before any personalized model arrives. Day 4 adds the
-first personalized model, the content-based recommender. Planned
-additions (see the 30-day roadmap in README.md): user/item kNN
-collaborative filtering in Week 2, SVD matrix factorization in Week 3.
+first personalized model, the content-based recommender. Day 5's
+cold-start handling lives in ``cold_start.py`` (a wrapper around the
+models here, not another model). Planned additions (see the 30-day
+roadmap in README.md): user/item kNN collaborative filtering in
+Week 2, SVD matrix factorization in Week 3.
 """
 
 from __future__ import annotations
