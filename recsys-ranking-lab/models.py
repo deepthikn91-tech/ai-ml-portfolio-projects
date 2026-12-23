@@ -237,3 +237,101 @@ class ContentBasedRecommender(BaseRecommender):
         if 0 <= user < self.n_users and self.has_profile_[user]:
             return self.item_topics @ self.profiles_[user]
         return self.popularity_.copy()
+
+
+class UserKNNRecommender(BaseRecommender):
+    """Personalized model (Day 8): user-based kNN collaborative filtering.
+
+    Week 1's finding was that topic features cannot beat popularity on
+    this generator, and the oracle probe showed the missing signal is
+    not in the topics. This model reads the signal Week 1 could not:
+    the interaction patterns themselves. Two users who rated the same
+    items similarly in the past are likely to agree on unseen items.
+
+    Method, in full:
+
+    * centre each user's ratings on that user's own mean, so a
+      generous rater and a harsh rater are comparable and an item a
+      user rated below their mean counts as negative evidence,
+    * compute cosine similarity between users on the centred matrix
+      (missing entries are 0 after centring, i.e. neutral),
+    * keep only the ``n_neighbors`` most similar users per user
+      (self-similarity is excluded; negative similarities are dropped
+      because an anti-correlated neighbour is not evidence for a
+      positive prediction under this scoring rule),
+    * predict a score as the user's own mean plus the
+      similarity-weighted average of neighbours' centred ratings,
+      normalised by the sum of absolute similarities.
+
+    A user with no positive-similarity neighbours (unseen, or a
+    profile orthogonal to everyone else) falls back to the
+    Bayesian-smoothed popularity ordering, the same honest fallback
+    the content-based model uses. Neighbourhood size is a constructor
+    argument so Day 11 can sweep it without editing the model.
+    """
+
+    def __init__(self, n_neighbors: int = 20) -> None:
+        """Validate and store the neighbourhood size."""
+        if n_neighbors < 1:
+            raise ValueError(f"n_neighbors must be >= 1, got {n_neighbors}")
+        self.n_neighbors = int(n_neighbors)
+
+    def fit(self, train: pd.DataFrame) -> "UserKNNRecommender":
+        """Compute user means, cosine similarities and top neighbours."""
+        super().fit(train)
+        counts = (self.matrix_ > 0).sum(axis=1)
+        sums = self.matrix_.sum(axis=1)
+        self.user_means_ = np.divide(
+            sums, counts, out=np.full(self.n_users, 3.0), where=counts > 0
+        )
+        centred = np.where(
+            self.matrix_ > 0, self.matrix_ - self.user_means_[:, None], 0.0
+        )
+        self.centred_ = centred
+        norms = np.linalg.norm(centred, axis=1)
+        denom = np.outer(norms, norms)
+        sim = np.divide(
+            centred @ centred.T, denom, out=np.zeros_like(denom), where=denom > 0
+        )
+        np.fill_diagonal(sim, 0.0)
+        sim = np.clip(sim, 0.0, None)
+        self.similarity_ = sim
+        k = min(self.n_neighbors, max(self.n_users - 1, 0))
+        neighbours = np.zeros((self.n_users, k), dtype=int)
+        weights = np.zeros((self.n_users, k), dtype=np.float64)
+        if k:
+            # Selection copy with the diagonal at -1, so a user can
+            # never be their own neighbour even when every true
+            # similarity is 0 and ties would otherwise include self.
+            select = sim.copy()
+            np.fill_diagonal(select, -1.0)
+            part = np.argpartition(-select, kth=k - 1, axis=1)[:, :k]
+            part_weights = np.take_along_axis(sim, part, axis=1)
+            order = np.argsort(-part_weights, axis=1)
+            neighbours = np.take_along_axis(part, order, axis=1)
+            weights = np.take_along_axis(part_weights, order, axis=1)
+        self.neighbours_ = neighbours
+        self.neighbour_weights_ = weights
+        # Popularity fallback for neighbour-less users.
+        item_counts = (self.matrix_ > 0).sum(axis=0)
+        item_means = np.divide(
+            self.matrix_.sum(axis=0),
+            item_counts,
+            out=np.zeros(self.n_items),
+            where=item_counts > 0,
+        )
+        smoothed = (item_means * item_counts + 3.0 * 5.0) / (item_counts + 5.0)
+        self.popularity_ = smoothed * np.log1p(item_counts)
+        return self
+
+    def score(self, user: int) -> np.ndarray:
+        """Similarity-weighted centred neighbour ratings plus user mean."""
+        if not (0 <= user < self.n_users):
+            return self.popularity_.copy()
+        idx = self.neighbours_[user]
+        w = self.neighbour_weights_[user]
+        if w.size == 0 or float(w.sum()) <= 0.0:
+            return self.popularity_.copy()
+        weighted = w @ self.centred_[idx]
+        denom = float(np.abs(w).sum())
+        return self.user_means_[user] + weighted / denom

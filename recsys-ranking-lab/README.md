@@ -31,10 +31,12 @@ stats.py      interaction statistics + split health report (Day 2)
 tests/        data validation tests for the generator and split (Day 2)
               + model, cold-start and config tests (Days 3-6)
               + docstring guard for every public symbol (Day 7)
+              + user-kNN tests (Day 8)
 models.py     BaseRecommender interface + popularity baseline (Day 1)
               + random and most-recent baselines (Day 3)
               + content-based recommender on item topic vectors (Day 4)
-              -> user/item kNN CF (Week 2), SVD factorization (Week 3)
+              + user-based kNN CF, cosine similarity (Day 8)
+              -> item kNN CF (Day 9), SVD factorization (Week 3)
 compare_baselines.py  baseline comparison harness - P@K, R@K, hit rate,
               coverage for any model set on a shared split (Day 3)
 compare_content.py  content-based vs baselines on the same harness,
@@ -44,6 +46,7 @@ config.py     shared RunConfig + argparse flags + dataset builder
 cold_start.py confidence-blended popularity fallback for sparse/new
               users, content placement for new items, onboarding
               seed-rating profiles (Day 5)
+compare_knn.py  user-kNN vs baselines on the same harness (Day 8)
 compare_cold_start.py  warmth simulation (keep 0/1/3/5 interactions
               for sampled users): popularity vs raw content vs the
               Day 5 blended wrapper (Day 5)
@@ -65,11 +68,12 @@ python stats.py                   # Day 2: dataset + split statistics report
 python compare_baselines.py       # Day 3: baseline comparison table
 python compare_content.py         # Day 4: content-based vs baselines + oracle
 python compare_cold_start.py      # Day 5: cold-start warmth simulation
+python compare_knn.py             # Day 8: user-kNN vs baselines
 python compare_baselines.py --users 100 --items 80 --seed 7 --k 5
                                   # Day 6: any script takes --users/
                                   # --items/--topics/--interactions-per-user/
                                   # --seed/--split-seed/--test-fraction/--k
-python -m unittest discover -s tests -v   # Day 2-7: validation + model tests
+python -m unittest discover -s tests -v   # Day 2-8: validation + model tests
 ```
 
 ## Baseline snapshot (Day 3, default seed, K = 10)
@@ -186,6 +190,25 @@ themselves. That is exactly what collaborative filtering reads, so
 user-based kNN (Day 8) is the first real test of whether anything
 here can clear 0.1033.
 
+## User-kNN snapshot (Day 8, default seed, K = 10)
+
+| model | P@10 | R@10 | Hit@10 | Cov@10 |
+|---|---|---|---|---|
+| popularity | 0.1033 | 0.1722 | 0.7233 | 0.1000 |
+| user_knn (k=20) | 0.0953 | 0.1589 | 0.6700 | 0.5350 |
+
+Day 8 is the first collaborative model, and the honest result is
+close but not a win: user-kNN reaches P@10 0.0953 against
+popularity's 0.1033 - far above the topic-only content model
+(0.0323) and the oracle topic ceiling (0.0413), which confirms
+Week 1's diagnosis that the interaction patterns carry signal the
+topics do not. It does not yet clear popularity, and it trades
+some precision for personalization (coverage 0.5350 vs 0.1000).
+The levers the roadmap already queues for this gap are item-based
+kNN (Day 9), similarity variants (Day 10), the neighbourhood-size
+sweep (Day 11) and shrinkage for sparse users (Day 13) - reported
+as they land, not promised in advance.
+
 ## Dataset snapshot (Day 2, default seed)
 
 300 users x 200 items, 9,000 interactions, density 0.1500. Ratings skew
@@ -219,7 +242,7 @@ exactly 20% per user with zero overlapping user-item pairs.
 - [x] Day 7: Week 1 cleanup, docstrings, README update
 
 ### Week 2 (Dec 22-28): Collaborative filtering
-- Day 8: User-based kNN with cosine similarity
+- [x] Day 8: User-based kNN with cosine similarity
 - Day 9: Item-based kNN with top-k similarity sparsification
 - Day 10: Similarity variants (Pearson, adjusted cosine) compared
 - Day 11: Neighborhood size (k) sweep and sensitivity notes
@@ -275,6 +298,12 @@ exactly 20% per user with zero overlapping user-item pairs.
   confidence weight (n / (n + 5)) makes trust continuous - popularity
   at zero history, half-and-half at five interactions - instead of a
   hard switch that flips behaviour the day a threshold is crossed.
+- Why user-kNN is the right first collaborative model: it is the
+  simplest model that reads interaction patterns directly - no
+  training loop, no latent factors to tune - so its Day 8 result
+  (P@10 0.0953, close to popularity's 0.1033 and far above the
+  topic ceiling of 0.0413) isolates what the interaction signal
+  itself is worth before Week 3 adds factorization on top of it.
 - Why cleanup gets its own day, with a guard test: docstrings written
   in Week 1 are cheap because the design decisions are still fresh;
   written in Week 4 they would be archaeology. Day 7's
