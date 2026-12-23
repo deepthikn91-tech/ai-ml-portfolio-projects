@@ -12,9 +12,10 @@ adds the random and most-recent baselines, so Week 1 has a complete
 reference set before any personalized model arrives. Day 4 adds the
 first personalized model, the content-based recommender. Day 5's
 cold-start handling lives in ``cold_start.py`` (a wrapper around the
-models here, not another model). Planned additions (see the 30-day
-roadmap in README.md): user/item kNN collaborative filtering in
-Week 2, SVD matrix factorization in Week 3.
+models here, not another model). Week 2 adds collaborative filtering:
+user-based kNN (Day 8) and item-based kNN with top-k similarity
+sparsification (Day 9). Planned additions (see the 30-day roadmap in
+README.md): SVD matrix factorization in Week 3.
 """
 
 from __future__ import annotations
@@ -335,3 +336,118 @@ class UserKNNRecommender(BaseRecommender):
         weighted = w @ self.centred_[idx]
         denom = float(np.abs(w).sum())
         return self.user_means_[user] + weighted / denom
+
+
+class ItemKNNRecommender(BaseRecommender):
+    """Personalized model (Day 9): item-based kNN collaborative filtering.
+
+    Day 8's user-based kNN asks "which users are like this user?";
+    this model asks the transposed question: "which items are like
+    the items this user already liked?" Item-item similarities are
+    usually more stable than user-user similarities (an item's
+    audience changes more slowly than a user's taste in a growing
+    catalog), and they can be precomputed once and reused for every
+    user - the classic item-based CF argument (Sarwar et al., 2001).
+
+    Method, in full:
+
+    * compute plain cosine similarity between items over their raw
+      rating vectors (columns of the user-item matrix; missing
+      entries are 0). Centred variants - Pearson and adjusted
+      cosine - are Day 10's comparison, not today's default, so
+      Day 9 isolates the effect of switching the neighbourhood
+      axis from users to items,
+    * sparsify: keep only the ``n_neighbors`` strongest similarities
+      per item and zero the rest (self-similarity excluded). The
+      dense similarity matrix is ``n_items`` squared; top-k
+      sparsification is what makes item-kNN cheap to store and
+      score in a real catalog, and it also drops the long tail of
+      near-zero similarities that are mostly co-rating noise. The
+      sparsified matrix is row-wise, so it need not stay symmetric:
+      item A can keep B in its top-k while B drops A,
+    * predict a user's score for an item as the similarity-weighted
+      average of that user's own ratings for the item's kept
+      neighbours, normalised by the sum of absolute weights over
+      the neighbours the user actually rated.
+
+    An item none of whose kept neighbours the user rated gets that
+    user's own mean rating (a neutral score, not a guess); an
+    unseen user, who rated nothing, falls back to the
+    Bayesian-smoothed popularity ordering, the same honest fallback
+    the other personalized models use.
+    """
+
+    def __init__(self, n_neighbors: int = 20) -> None:
+        """Validate and store the per-item neighbourhood size."""
+        if n_neighbors < 1:
+            raise ValueError(f"n_neighbors must be >= 1, got {n_neighbors}")
+        self.n_neighbors = int(n_neighbors)
+
+    def fit(self, train: pd.DataFrame) -> "ItemKNNRecommender":
+        """Compute item cosine similarities and sparsify to top-k per item."""
+        super().fit(train)
+        norms = np.linalg.norm(self.matrix_, axis=0)
+        denom = np.outer(norms, norms)
+        dense = np.divide(
+            self.matrix_.T @ self.matrix_,
+            denom,
+            out=np.zeros_like(denom),
+            where=denom > 0,
+        )
+        np.fill_diagonal(dense, 0.0)
+        dense = np.clip(dense, 0.0, None)
+        self.dense_similarity_ = dense
+        k = min(self.n_neighbors, max(self.n_items - 1, 0))
+        neighbours = np.zeros((self.n_items, k), dtype=int)
+        weights = np.zeros((self.n_items, k), dtype=np.float64)
+        sparse = np.zeros_like(dense)
+        if k:
+            # Selection copy with the diagonal at -1, so an item can
+            # never be its own neighbour even when every true
+            # similarity is 0 and ties would otherwise include self.
+            select = dense.copy()
+            np.fill_diagonal(select, -1.0)
+            part = np.argpartition(-select, kth=k - 1, axis=1)[:, :k]
+            part_weights = np.take_along_axis(dense, part, axis=1)
+            order = np.argsort(-part_weights, axis=1)
+            neighbours = np.take_along_axis(part, order, axis=1)
+            weights = np.take_along_axis(part_weights, order, axis=1)
+            rows = np.arange(self.n_items)[:, None]
+            sparse[rows, neighbours] = weights
+        self.neighbours_ = neighbours
+        self.neighbour_weights_ = weights
+        self.similarity_ = sparse
+        counts = (self.matrix_ > 0).sum(axis=1)
+        sums = self.matrix_.sum(axis=1)
+        self.user_means_ = np.divide(
+            sums, counts, out=np.full(self.n_users, 3.0), where=counts > 0
+        )
+        # Popularity fallback for unseen users.
+        item_counts = (self.matrix_ > 0).sum(axis=0)
+        item_means = np.divide(
+            self.matrix_.sum(axis=0),
+            item_counts,
+            out=np.zeros(self.n_items),
+            where=item_counts > 0,
+        )
+        smoothed = (item_means * item_counts + 3.0 * 5.0) / (item_counts + 5.0)
+        self.popularity_ = smoothed * np.log1p(item_counts)
+        return self
+
+    def score(self, user: int) -> np.ndarray:
+        """Similarity-weighted average of the user's ratings per item."""
+        if not (0 <= user < self.n_users):
+            return self.popularity_.copy()
+        ratings = self.matrix_[user]
+        rated = ratings > 0
+        if not rated.any():
+            return self.popularity_.copy()
+        numerator = self.similarity_ @ ratings
+        denominator = np.abs(self.similarity_) @ rated.astype(np.float64)
+        scores = np.divide(
+            numerator,
+            denominator,
+            out=np.full(self.n_items, self.user_means_[user]),
+            where=denominator > 0,
+        )
+        return scores

@@ -32,11 +32,13 @@ tests/        data validation tests for the generator and split (Day 2)
               + model, cold-start and config tests (Days 3-6)
               + docstring guard for every public symbol (Day 7)
               + user-kNN tests (Day 8)
+              + item-kNN + sparsification tests (Day 9)
 models.py     BaseRecommender interface + popularity baseline (Day 1)
               + random and most-recent baselines (Day 3)
               + content-based recommender on item topic vectors (Day 4)
               + user-based kNN CF, cosine similarity (Day 8)
-              -> item kNN CF (Day 9), SVD factorization (Week 3)
+              + item-based kNN CF, top-k sparsified cosine (Day 9)
+              -> SVD factorization (Week 3)
 compare_baselines.py  baseline comparison harness - P@K, R@K, hit rate,
               coverage for any model set on a shared split (Day 3)
 compare_content.py  content-based vs baselines on the same harness,
@@ -47,6 +49,8 @@ cold_start.py confidence-blended popularity fallback for sparse/new
               users, content placement for new items, onboarding
               seed-rating profiles (Day 5)
 compare_knn.py  user-kNN vs baselines on the same harness (Day 8)
+compare_item_knn.py  item-kNN vs user-kNN and baselines on the
+              same harness (Day 9)
 compare_cold_start.py  warmth simulation (keep 0/1/3/5 interactions
               for sampled users): popularity vs raw content vs the
               Day 5 blended wrapper (Day 5)
@@ -69,11 +73,12 @@ python compare_baselines.py       # Day 3: baseline comparison table
 python compare_content.py         # Day 4: content-based vs baselines + oracle
 python compare_cold_start.py      # Day 5: cold-start warmth simulation
 python compare_knn.py             # Day 8: user-kNN vs baselines
+python compare_item_knn.py        # Day 9: item-kNN vs user-kNN + baselines
 python compare_baselines.py --users 100 --items 80 --seed 7 --k 5
                                   # Day 6: any script takes --users/
                                   # --items/--topics/--interactions-per-user/
                                   # --seed/--split-seed/--test-fraction/--k
-python -m unittest discover -s tests -v   # Day 2-8: validation + model tests
+python -m unittest discover -s tests -v   # Day 2-9: validation + model tests
 ```
 
 ## Baseline snapshot (Day 3, default seed, K = 10)
@@ -209,6 +214,32 @@ kNN (Day 9), similarity variants (Day 10), the neighbourhood-size
 sweep (Day 11) and shrinkage for sparse users (Day 13) - reported
 as they land, not promised in advance.
 
+## Item-kNN snapshot (Day 9, default seed, K = 10)
+
+| model | P@10 | R@10 | Hit@10 | Cov@10 |
+|---|---|---|---|---|
+| popularity | 0.1033 | 0.1722 | 0.7233 | 0.1000 |
+| user_knn (k=20) | 0.0953 | 0.1589 | 0.6700 | 0.5350 |
+| item_knn (k=20, sparsified) | 0.0357 | 0.0594 | 0.3200 | 1.0000 |
+
+Day 9 is a second honest negative, and a sharper one than Day 4:
+item-based kNN with plain cosine on raw ratings lands at the
+random floor (P@10 0.0357 vs random 0.0360), far below user-kNN on
+the same split. The mechanism is visible in the design, not hidden
+by it: ratings are all positive, so raw item-item cosines are high
+for almost every pair, and a score built as the weighted average of
+a user's own ratings over an item's neighbours collapses toward
+that user's mean - the ordering that remains is mostly noise. What
+the model does deliver is total personalization: coverage is
+1.0000, every catalog item surfaces for someone. User-kNN avoided
+this collapse by centring each user's ratings on their own mean
+before computing similarity and predictions, which is exactly the
+difference Day 10's similarity variants (Pearson, adjusted cosine -
+both centred forms) are queued to test on the item axis. The
+sparsification itself is verified separately by unit tests: at
+most k non-zero similarities per item, zero diagonal, and with
+k=1 on the generated data most dense entries are dropped.
+
 ## Dataset snapshot (Day 2, default seed)
 
 300 users x 200 items, 9,000 interactions, density 0.1500. Ratings skew
@@ -243,7 +274,7 @@ exactly 20% per user with zero overlapping user-item pairs.
 
 ### Week 2 (Dec 22-28): Collaborative filtering
 - [x] Day 8: User-based kNN with cosine similarity
-- Day 9: Item-based kNN with top-k similarity sparsification
+- [x] Day 9: Item-based kNN with top-k similarity sparsification
 - Day 10: Similarity variants (Pearson, adjusted cosine) compared
 - Day 11: Neighborhood size (k) sweep and sensitivity notes
 - Day 12: Rating prediction (RMSE/MAE) alongside ranking output
@@ -304,6 +335,13 @@ exactly 20% per user with zero overlapping user-item pairs.
   (P@10 0.0953, close to popularity's 0.1033 and far above the
   topic ceiling of 0.0413) isolates what the interaction signal
   itself is worth before Week 3 adds factorization on top of it.
+- Why plain cosine fails on the item axis here: with all-positive
+  ratings, uncentred item-item cosines are high for nearly every
+  pair, so the weighted-average score collapses toward each user's
+  mean and the ranking is noise (Day 9: P@10 0.0357, the random
+  floor, at coverage 1.0000). Centring is not a refinement - on
+  this data it is the difference between signal and no signal,
+  which is why Day 10 compares centred similarity variants.
 - Why cleanup gets its own day, with a guard test: docstrings written
   in Week 1 are cheap because the design decisions are still fresh;
   written in Week 4 they would be archaeology. Day 7's
