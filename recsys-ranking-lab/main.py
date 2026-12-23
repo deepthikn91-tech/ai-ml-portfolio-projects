@@ -28,6 +28,7 @@ def precision_at_k(recommended: list[int], relevant: set[int], k: int) -> float:
 
 
 def main() -> None:
+    """End-to-end smoke run: build data, fit popularity, print P@K."""
     config = parse_args(description=__doc__)
     print(config.describe())
     ratings, train, test, _user_prefs, _item_topics = build_dataset(config)

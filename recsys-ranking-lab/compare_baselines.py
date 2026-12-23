@@ -128,6 +128,7 @@ def format_table(table: pd.DataFrame, k: int) -> str:
 
 
 def main() -> None:
+    """Print the baseline comparison table for a config."""
     config = parse_args(description=__doc__)
     print(config.describe())
     _ratings, train, test, _user_prefs, _item_topics = build_dataset(config)

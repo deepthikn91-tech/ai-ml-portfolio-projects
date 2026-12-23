@@ -56,6 +56,7 @@ def truncate_train(
 
 
 def main() -> None:
+    """Print the cold-start warmth simulation table for a config."""
     config = parse_args(description=__doc__)
     print(config.describe())
     _ratings, train, test, _user_prefs, item_topics = build_dataset(config)

@@ -29,6 +29,8 @@ ratings are derived from the resulting affinity plus noise.
 data.py       synthetic interaction generator + per-user train/test split
 stats.py      interaction statistics + split health report (Day 2)
 tests/        data validation tests for the generator and split (Day 2)
+              + model, cold-start and config tests (Days 3-6)
+              + docstring guard for every public symbol (Day 7)
 models.py     BaseRecommender interface + popularity baseline (Day 1)
               + random and most-recent baselines (Day 3)
               + content-based recommender on item topic vectors (Day 4)
@@ -67,7 +69,7 @@ python compare_baselines.py --users 100 --items 80 --seed 7 --k 5
                                   # Day 6: any script takes --users/
                                   # --items/--topics/--interactions-per-user/
                                   # --seed/--split-seed/--test-fraction/--k
-python -m unittest discover -s tests -v   # Day 2-6: validation + model tests
+python -m unittest discover -s tests -v   # Day 2-7: validation + model tests
 ```
 
 ## Baseline snapshot (Day 3, default seed, K = 10)
@@ -157,6 +159,33 @@ Invalid configs (`--k 0`, more interactions per user than items, a
 test fraction outside (0, 1)) are rejected with the reason before any
 data is generated, never silently clamped.
 
+## Week 1 summary (Day 7)
+
+Cleanup day, no new models: every public class, function and method
+in the source modules now carries a docstring, and
+`tests/test_docs.py` guards that standard - a new public symbol
+without a docstring fails the suite by name. 69 tests pass, and the
+cleanup is verified behaviour-neutral: the no-flag baseline harness
+still reproduces the Day 3 table digit for digit (random 0.0360,
+most-recent 0.0340, popularity 0.1033 on P@10).
+
+What Week 1 established, in one place:
+
+| finding | day | evidence |
+|---|---|---|
+| Popularity is a real reference, not a strawman | 3 | P@10 0.1033, ~2.9x the random floor (0.0360) |
+| Recency carries no signal on this generator | 3 | most-recent P@10 0.0340, at the random floor |
+| Topic-only personalization cannot beat popularity here | 4 | content P@10 0.0323; oracle with true prefs only 0.0413; coverage 0.85 vs 0.10 |
+| Cold-start blending limits damage, does not reverse it | 5 | blended beats raw content at every warmth level, still below popularity on precision |
+| One shared config keeps runs comparable | 6 | defaults reproduce Day 3 exactly; a smaller catalog exposes a recency sensitivity (P@5 0.1100) |
+
+The open problem Week 2 inherits is precise: no Week 1 model beats
+popularity on precision, and Day 4's oracle probe says the missing
+signal is not in the topics - it is in the interaction patterns
+themselves. That is exactly what collaborative filtering reads, so
+user-based kNN (Day 8) is the first real test of whether anything
+here can clear 0.1033.
+
 ## Dataset snapshot (Day 2, default seed)
 
 300 users x 200 items, 9,000 interactions, density 0.1500. Ratings skew
@@ -187,7 +216,7 @@ exactly 20% per user with zero overlapping user-item pairs.
 - [x] Day 4: Content-based recommender using item topic vectors
 - [x] Day 5: Cold-start handling (new user / new item fallbacks)
 - [x] Day 6: Config-driven runs (argparse flags for data size, seed, K)
-- Day 7: Week 1 cleanup, docstrings, README update
+- [x] Day 7: Week 1 cleanup, docstrings, README update
 
 ### Week 2 (Dec 22-28): Collaborative filtering
 - Day 8: User-based kNN with cosine similarity
@@ -246,3 +275,10 @@ exactly 20% per user with zero overlapping user-item pairs.
   confidence weight (n / (n + 5)) makes trust continuous - popularity
   at zero history, half-and-half at five interactions - instead of a
   hard switch that flips behaviour the day a threshold is crossed.
+- Why cleanup gets its own day, with a guard test: docstrings written
+  in Week 1 are cheap because the design decisions are still fresh;
+  written in Week 4 they would be archaeology. Day 7's
+  `test_docs.py` turns "we document public APIs" from an intention
+  into a failing test, and the behaviour-neutral check (Day 3's table
+  reproduced exactly after the pass) is the proof the cleanup did
+  not smuggle in a behaviour change.

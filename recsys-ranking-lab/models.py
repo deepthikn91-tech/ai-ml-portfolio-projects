@@ -27,6 +27,7 @@ class BaseRecommender:
     """Shared bookkeeping: user-item matrix and seen-item exclusion."""
 
     def fit(self, train: pd.DataFrame) -> "BaseRecommender":
+        """Build the dense user-item matrix and per-user seen sets."""
         self.n_users = int(train["user"].max()) + 1
         self.n_items = int(train["item"].max()) + 1
         self.seen_: dict[int, set[int]] = (
@@ -39,9 +40,11 @@ class BaseRecommender:
         return self
 
     def score(self, user: int) -> np.ndarray:  # pragma: no cover - interface
+        """Return a score for every item for ``user`` (subclasses implement)."""
         raise NotImplementedError
 
     def recommend(self, user: int, n: int = 10) -> list[int]:
+        """Top-n items by score, excluding items the user saw in train."""
         scores = self.score(user).copy()
         seen = self.seen_.get(user, set())
         if seen:
@@ -61,6 +64,7 @@ class PopularityRecommender(BaseRecommender):
     """
 
     def fit(self, train: pd.DataFrame) -> "PopularityRecommender":
+        """Fit the Bayesian-smoothed popularity scores (see class docstring)."""
         super().fit(train)
         counts = (self.matrix_ > 0).sum(axis=0)
         means = np.divide(
@@ -74,6 +78,7 @@ class PopularityRecommender(BaseRecommender):
         return self
 
     def score(self, user: int) -> np.ndarray:
+        """Return the global popularity ordering (same for every user)."""
         return self.popularity_.copy()
 
 
@@ -91,15 +96,18 @@ class RandomRecommender(BaseRecommender):
     """
 
     def __init__(self, seed: int = 13) -> None:
+        """Store the seed; the scores themselves are drawn in ``fit``."""
         self.seed = seed
 
     def fit(self, train: pd.DataFrame) -> "RandomRecommender":
+        """Draw the seeded random score vector shared by every user."""
         super().fit(train)
         rng = np.random.default_rng(self.seed)
         self.scores_ = rng.random(self.n_items)
         return self
 
     def score(self, user: int) -> np.ndarray:
+        """Return the seeded random ordering (same for every user)."""
         return self.scores_.copy()
 
 
@@ -123,6 +131,7 @@ class MostRecentRecommender(BaseRecommender):
     """
 
     def fit(self, train: pd.DataFrame) -> "MostRecentRecommender":
+        """Score each item by the position of its last train appearance."""
         super().fit(train)
         scores = np.zeros(self.n_items, dtype=np.float64)
         if len(train):
@@ -135,6 +144,7 @@ class MostRecentRecommender(BaseRecommender):
         return self
 
     def score(self, user: int) -> np.ndarray:
+        """Return the recency ordering (same for every user)."""
         return self.recency_.copy()
 
 
@@ -176,6 +186,7 @@ class ContentBasedRecommender(BaseRecommender):
     """
 
     def __init__(self, item_topics: np.ndarray) -> None:
+        """Validate and store the (n_items, n_topics) topic matrix."""
         topics = np.asarray(item_topics, dtype=np.float64)
         if topics.ndim != 2:
             raise ValueError("item_topics must be a 2-D (n_items, n_topics) array")
@@ -184,6 +195,7 @@ class ContentBasedRecommender(BaseRecommender):
         self.item_topics = topics
 
     def fit(self, train: pd.DataFrame) -> "ContentBasedRecommender":
+        """Build mean-centred, L2-normalised user profiles from train."""
         super().fit(train)
         if self.item_topics.shape[0] < self.n_items:
             raise ValueError(
@@ -221,6 +233,7 @@ class ContentBasedRecommender(BaseRecommender):
         return self
 
     def score(self, user: int) -> np.ndarray:
+        """Profile-topic dot product; popularity fallback if no profile."""
         if 0 <= user < self.n_users and self.has_profile_[user]:
             return self.item_topics @ self.profiles_[user]
         return self.popularity_.copy()

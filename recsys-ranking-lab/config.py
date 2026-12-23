@@ -51,6 +51,7 @@ class RunConfig:
     k: int = 10
 
     def __post_init__(self) -> None:
+        """Validate ranges; an invalid config fails before data is built."""
         if self.n_users < 1:
             raise ValueError(f"n_users must be >= 1, got {self.n_users}")
         if self.n_items < 1:

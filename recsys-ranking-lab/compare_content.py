@@ -49,14 +49,17 @@ class OraclePrefsRecommender(BaseRecommender):
     """
 
     def __init__(self, user_prefs: np.ndarray, item_topics: np.ndarray) -> None:
+        """Store the ground-truth preferences and topics (probe only)."""
         self.user_prefs = np.asarray(user_prefs, dtype=np.float64)
         self.item_topics = np.asarray(item_topics, dtype=np.float64)
 
     def score(self, user: int) -> np.ndarray:
+        """Score items with the user's true preference vector."""
         return self.item_topics @ self.user_prefs[user]
 
 
 def main() -> None:
+    """Print content-based vs baselines plus the oracle ceiling probe."""
     config = parse_args(description=__doc__)
     print(config.describe())
     _ratings, train, test, user_prefs, item_topics = build_dataset(config)

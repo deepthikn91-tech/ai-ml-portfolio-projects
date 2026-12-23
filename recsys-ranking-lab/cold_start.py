@@ -137,6 +137,7 @@ class ColdStartRecommender(BaseRecommender):
         item_topics: np.ndarray | None = None,
         prior_strength: float = 5.0,
     ) -> None:
+        """Store the base model, optional topics and prior strength."""
         if prior_strength <= 0:
             raise ValueError("prior_strength must be > 0")
         self.base_model = base_model
@@ -146,6 +147,9 @@ class ColdStartRecommender(BaseRecommender):
         self.prior_strength = float(prior_strength)
 
     def fit(self, train: pd.DataFrame) -> "ColdStartRecommender":
+        """Fit the base model and popularity, align catalog widths, and
+        record per-user counts and the cold-item set.
+        """
         super().fit(train)
         self.base_model.fit(train)
         self._popularity = PopularityRecommender().fit(train)
@@ -171,6 +175,7 @@ class ColdStartRecommender(BaseRecommender):
         return self
 
     def _pad(self, scores: np.ndarray) -> np.ndarray:
+        """Pad or truncate a score vector to the widest known catalog."""
         if len(scores) >= self.n_items:
             return np.asarray(scores, dtype=np.float64)[: self.n_items]
         return np.pad(np.asarray(scores, dtype=np.float64), (0, self.n_items - len(scores)))
@@ -180,9 +185,11 @@ class ColdStartRecommender(BaseRecommender):
         return self.user_counts_.get(int(user), 0) == 0
 
     def is_cold_item(self, item: int) -> bool:
+        """True when the item has no train interactions at all."""
         return int(item) in self.cold_items_
 
     def score(self, user: int) -> np.ndarray:
+        """Confidence-blended scores with cold items placed explicitly."""
         popularity = self._pad(self._popularity.score(user))
         n = self.user_counts_.get(int(user), 0)
         if n == 0:
