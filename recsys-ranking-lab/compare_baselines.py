@@ -25,7 +25,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from data import generate_interactions, train_test_split
+from config import build_dataset, parse_args
 from models import (
     BaseRecommender,
     MostRecentRecommender,
@@ -128,10 +128,11 @@ def format_table(table: pd.DataFrame, k: int) -> str:
 
 
 def main() -> None:
-    ratings, _user_prefs, _item_topics = generate_interactions()
-    train, test = train_test_split(ratings)
-    table = compare_models(default_baselines(), train, test, k=10)
-    print(format_table(table, k=10))
+    config = parse_args(description=__doc__)
+    print(config.describe())
+    _ratings, train, test, _user_prefs, _item_topics = build_dataset(config)
+    table = compare_models(default_baselines(), train, test, k=config.k)
+    print(format_table(table, k=config.k))
     print(
         "\nReading: random is the floor, most-recent tests whether "
         "interaction\norder leaks signal, popularity is the reference "

@@ -1,7 +1,9 @@
 """Day 1 end-to-end run: synthetic data -> popularity baseline -> smoke check.
 
 Usage:
-    python main.py [--k 10] [--seed 42]
+    python main.py [--users 300] [--items 200] [--seed 42] [--k 10]
+
+    All scripts share the Day 6 flags defined in ``config.py``.
 
 Generates the synthetic interaction dataset, splits it into train/test,
 fits the popularity baseline, prints a few sample recommendation lists,
@@ -14,9 +16,7 @@ matrix factorization, and a learning-to-rank re-ranker behind the same
 
 from __future__ import annotations
 
-import argparse
-
-from data import generate_interactions, train_test_split
+from config import build_dataset, parse_args
 from models import PopularityRecommender
 
 
@@ -28,13 +28,9 @@ def precision_at_k(recommended: list[int], relevant: set[int], k: int) -> float:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--k", type=int, default=10, help="list size for the smoke check")
-    parser.add_argument("--seed", type=int, default=42, help="data generator seed")
-    args = parser.parse_args()
-
-    ratings, _user_prefs, _item_topics = generate_interactions(seed=args.seed)
-    train, test = train_test_split(ratings)
+    config = parse_args(description=__doc__)
+    print(config.describe())
+    ratings, train, test, _user_prefs, _item_topics = build_dataset(config)
     print(
         f"Data: {ratings['user'].nunique()} users, {ratings['item'].nunique()} items, "
         f"{len(ratings)} interactions ({len(train)} train / {len(test)} test)"
@@ -44,16 +40,16 @@ def main() -> None:
 
     print("\nSample recommendations (popularity baseline):")
     for user in (0, 1, 2):
-        print(f"  user {user}: top-{args.k} -> {model.recommend(user, n=args.k)}")
+        print(f"  user {user}: top-{config.k} -> {model.recommend(user, n=config.k)}")
 
     relevant_by_user = test.groupby("user")["item"].apply(set).to_dict()
     scores = [
-        precision_at_k(model.recommend(user, n=args.k), relevant, args.k)
+        precision_at_k(model.recommend(user, n=config.k), relevant, config.k)
         for user, relevant in relevant_by_user.items()
     ]
     mean_precision = sum(scores) / len(scores)
     print(
-        f"\nSmoke check: mean Precision@{args.k} = {mean_precision:.4f} "
+        f"\nSmoke check: mean Precision@{config.k} = {mean_precision:.4f} "
         f"over {len(scores)} users with held-out items"
     )
 

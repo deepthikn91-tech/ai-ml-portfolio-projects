@@ -36,7 +36,7 @@ import numpy as np
 import pandas as pd
 
 from compare_baselines import compare_models, default_baselines, format_table
-from data import generate_interactions, train_test_split
+from config import build_dataset, parse_args
 from models import BaseRecommender, ContentBasedRecommender
 
 
@@ -57,20 +57,21 @@ class OraclePrefsRecommender(BaseRecommender):
 
 
 def main() -> None:
-    ratings, user_prefs, item_topics = generate_interactions()
-    train, test = train_test_split(ratings)
+    config = parse_args(description=__doc__)
+    print(config.describe())
+    _ratings, train, test, user_prefs, item_topics = build_dataset(config)
     models = default_baselines()
     models["content_based"] = ContentBasedRecommender(item_topics)
     models["oracle_prefs"] = OraclePrefsRecommender(user_prefs, item_topics)
-    table = compare_models(models, train, test, k=10)
-    print(format_table(table, k=10))
+    table = compare_models(models, train, test, k=config.k)
+    print(format_table(table, k=config.k))
     pop = table.loc["popularity", "precision@k"]
     cb = table.loc["content_based", "precision@k"]
     oracle = table.loc["oracle_prefs", "precision@k"]
     cov_pop = table.loc["popularity", "coverage@k"]
     cov_cb = table.loc["content_based", "coverage@k"]
     print(
-        f"\nReading: content-based P@10 {cb:.4f} vs popularity {pop:.4f}, "
+        f"\nReading: content-based P@{config.k} {cb:.4f} vs popularity {pop:.4f}, "
         f"and even the\noracle with the true preference vectors reaches "
         f"only {oracle:.4f} - the topic\nsignal alone cannot beat "
         f"popularity on this generator. What content-based\ndoes deliver "

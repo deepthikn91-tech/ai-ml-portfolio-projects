@@ -37,6 +37,8 @@ compare_baselines.py  baseline comparison harness - P@K, R@K, hit rate,
               coverage for any model set on a shared split (Day 3)
 compare_content.py  content-based vs baselines on the same harness,
               plus an oracle ceiling probe using true prefs (Day 4)
+config.py     shared RunConfig + argparse flags + dataset builder
+              used by every entry point (Day 6)
 cold_start.py confidence-blended popularity fallback for sparse/new
               users, content placement for new items, onboarding
               seed-rating profiles (Day 5)
@@ -61,7 +63,11 @@ python stats.py                   # Day 2: dataset + split statistics report
 python compare_baselines.py       # Day 3: baseline comparison table
 python compare_content.py         # Day 4: content-based vs baselines + oracle
 python compare_cold_start.py      # Day 5: cold-start warmth simulation
-python -m unittest discover -s tests -v   # Day 2-5: validation + model tests
+python compare_baselines.py --users 100 --items 80 --seed 7 --k 5
+                                  # Day 6: any script takes --users/
+                                  # --items/--topics/--interactions-per-user/
+                                  # --seed/--split-seed/--test-fraction/--k
+python -m unittest discover -s tests -v   # Day 2-6: validation + model tests
 ```
 
 ## Baseline snapshot (Day 3, default seed, K = 10)
@@ -135,6 +141,22 @@ and a new user's very first list is popularity unless they provide
 onboarding seed ratings, which is the correct default - there is no
 personal signal to invent.
 
+## Config snapshot (Day 6)
+
+Day 6 adds `config.py`: one frozen `RunConfig` (data size, both seeds,
+split fraction, K) with validation, the same argparse flags on every
+script, and one shared `build_dataset`. Defaults are exactly the
+Days 1-5 settings, verified by re-running the baseline harness with
+no flags: it reproduces the Day 3 table digit for digit (random
+0.0360, most-recent 0.0340, popularity 0.1033 on P@10). A non-default
+run shows why the flags matter: at 100 users / 80 items / seed 7 /
+K = 5, most-recent jumps to 0.1100 (vs 0.0340 at the default size) -
+with a smaller catalog the train-stream order carries more accidental
+signal, a sensitivity the hard-coded runs could never have surfaced.
+Invalid configs (`--k 0`, more interactions per user than items, a
+test fraction outside (0, 1)) are rejected with the reason before any
+data is generated, never silently clamped.
+
 ## Dataset snapshot (Day 2, default seed)
 
 300 users x 200 items, 9,000 interactions, density 0.1500. Ratings skew
@@ -164,7 +186,7 @@ exactly 20% per user with zero overlapping user-item pairs.
 - [x] Day 3: Random and most-recent baselines; baseline comparison harness
 - [x] Day 4: Content-based recommender using item topic vectors
 - [x] Day 5: Cold-start handling (new user / new item fallbacks)
-- Day 6: Config-driven runs (argparse flags for data size, seed, K)
+- [x] Day 6: Config-driven runs (argparse flags for data size, seed, K)
 - Day 7: Week 1 cleanup, docstrings, README update
 
 ### Week 2 (Dec 22-28): Collaborative filtering
@@ -214,6 +236,11 @@ exactly 20% per user with zero overlapping user-item pairs.
   Day 4's content-based model failed the second way, not the first.
 - The two-stage design (candidate generation, then ranking) mirrors how
   production recommenders separate recall from precision.
+- Why one shared config beats per-script flags: five scripts that
+  each parse their own arguments drift - one defaults to seed 42, another
+  to K = 20 - and their tables stop being comparable without anyone
+  noticing. Day 6's defaults reproducing the Day 3 table exactly is the
+  regression test for that.
 - Why cold-start is a blending problem, not a special case: a user
   with two ratings has a profile, it is just mostly noise. Day 5's
   confidence weight (n / (n + 5)) makes trust continuous - popularity

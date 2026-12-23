@@ -24,7 +24,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from data import generate_interactions, train_test_split
+from config import build_dataset, parse_args
 
 
 def gini(values: np.ndarray) -> float:
@@ -136,8 +136,9 @@ def format_report(report: dict, split: dict | None = None) -> str:
 
 
 def main() -> None:
-    ratings, _user_prefs, _item_topics = generate_interactions()
-    train, test = train_test_split(ratings)
+    config = parse_args(description=__doc__)
+    print(config.describe())
+    ratings, train, test, _user_prefs, _item_topics = build_dataset(config)
     print(format_report(dataset_report(ratings), split_report(train, test)))
 
 
