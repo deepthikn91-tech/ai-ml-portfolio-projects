@@ -269,8 +269,58 @@
   .rise{animation:rise .9s var(--ease) both}
   .rise-1{animation-delay:.05s}.rise-2{animation-delay:.15s}.rise-3{animation-delay:.28s}.rise-4{animation-delay:.42s}.rise-5{animation-delay:.55s}
 
+  /* ---------- Aurora glow (hero) ---------- */
+  .aurora{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  .aurora i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;will-change:transform}
+  .aurora .a1{width:420px;height:420px;left:-120px;top:-140px;background:radial-gradient(circle,rgba(47,129,247,.5),transparent 65%);animation:drift1 16s ease-in-out infinite alternate}
+  .aurora .a2{width:460px;height:460px;right:-140px;top:6%;background:radial-gradient(circle,rgba(124,92,255,.45),transparent 65%);animation:drift2 20s ease-in-out infinite alternate}
+  .aurora .a3{width:340px;height:340px;left:38%;bottom:-190px;background:radial-gradient(circle,rgba(0,194,168,.35),transparent 65%);animation:drift1 24s ease-in-out infinite alternate-reverse}
+  @keyframes drift1{from{transform:translate(0,0) scale(1)}to{transform:translate(70px,44px) scale(1.14)}}
+  @keyframes drift2{from{transform:translate(0,0) scale(1.08)}to{transform:translate(-64px,52px) scale(.94)}}
+
+  /* ---------- Project filters ---------- */
+  .filters{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 26px}
+  .filter-btn{
+    font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;
+    color:var(--muted);background:rgba(255,255,255,.04);
+    border:1px solid var(--border);border-radius:999px;padding:8px 18px;
+    transition:color .2s ease,background .2s ease,border-color .2s ease,transform .2s var(--ease);
+  }
+  .filter-btn:hover{color:#fff;border-color:var(--accent);transform:translateY(-1px)}
+  .filter-btn.active{color:#fff;background:rgba(47,129,247,.2);border-color:var(--accent);box-shadow:0 0 0 1px rgba(47,129,247,.35)}
+  .filter-btn .n{font-family:'Fira Code',monospace;font-size:.76rem;color:#8fd0ff;margin-left:6px}
+  .project-card.hide{display:none}
+  @keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+  .project-card.pop{animation:cardIn .45s var(--ease)}
+
+  /* ---------- Recsys day progress ---------- */
+  .daybar{margin-top:16px}
+  .daybar .daybar-meta{display:flex;justify-content:space-between;font-family:'Fira Code',monospace;font-size:.78rem;color:#8fd0ff;margin-bottom:7px}
+  .daybar .daybar-track{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+  .daybar .daybar-fill{height:100%;width:0;border-radius:99px;background:var(--grad);transition:width 1.3s var(--ease)}
+
+  /* ---------- Back to top + toast ---------- */
+  .to-top{
+    position:fixed;right:22px;bottom:22px;z-index:90;width:46px;height:46px;border-radius:50%;
+    border:1px solid rgba(94,163,255,.5);background:rgba(13,21,38,.85);color:#8fd0ff;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    opacity:0;transform:translateY(14px);pointer-events:none;
+    transition:opacity .3s ease,transform .3s var(--ease),background .2s ease;
+  }
+  .to-top svg{width:20px;height:20px}
+  .to-top.show{opacity:1;transform:none;pointer-events:auto}
+  .to-top:hover{background:rgba(47,129,247,.3);color:#fff}
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,18px);z-index:95;
+    background:rgba(13,21,38,.92);border:1px solid rgba(0,194,168,.55);color:#d9fbeF;
+    font-size:.9rem;font-weight:600;padding:11px 20px;border-radius:999px;
+    opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s var(--ease);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
   @media (prefers-reduced-motion:reduce){
-    .rise,.hero .eyebrow .pulse,.hero .role .caret,.marquee-track{animation:none!important}
+    .rise,.hero .eyebrow .pulse,.hero .role .caret,.marquee-track,.aurora i{animation:none!important}
     .reveal{opacity:1;transform:none;transition:none}
     html{scroll-behavior:auto}
     *{transition:none!important}
@@ -299,6 +349,7 @@
 
 <!-- ================= HERO ================= -->
 <div class="hero">
+  <div class="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
   <canvas id="net" aria-hidden="true"></canvas>
   <div class="wrap">
     <div class="eyebrow rise rise-1"><span class="pulse"></span>Open to AI/ML Engineer roles</div>
@@ -439,12 +490,22 @@
   <div class="wrap">
     <h2 class="section-title reveal"><span class="no">03.</span>Projects</h2>
     <p class="section-sub reveal">Personal portfolio projects built to demonstrate production-style AI engineering patterns, plus two full AI platform builds. Code for the six projects lives in the <a href="https://github.com/deepthikn91-tech/ai-ml-portfolio-projects" target="_blank" rel="noopener">ai-ml-portfolio-projects</a> repository.</p>
+    <div class="filters reveal" role="group" aria-label="Filter projects">
+      <button type="button" class="filter-btn active" data-filter="all">All Projects<span class="n">8</span></button>
+      <button type="button" class="filter-btn" data-filter="genai">Generative AI &amp; RAG<span class="n">4</span></button>
+      <button type="button" class="filter-btn" data-filter="ml">ML &amp; Data Systems<span class="n">3</span></button>
+      <button type="button" class="filter-btn" data-filter="platform">Platform Builds<span class="n">2</span></button>
+    </div>
     <div class="projects-grid">
 
-      <article class="project-card reveal">
+      <article class="project-card reveal" data-cat="ml">
         <span class="badge-personal">In Progress — Daily Commits</span>
         <h3><a href="https://github.com/deepthikn91-tech/ai-ml-portfolio-projects/tree/main/recsys-ranking-lab" target="_blank" rel="noopener">Recommendation System - Ranking Lab</a></h3>
         <p>A recommendation system built from scratch in Python — synthetic interaction data with known ground-truth preferences, collaborative filtering, matrix factorization, a learning-to-rank style re-ranking stage, and a proper ranking evaluation suite (Precision@K, Recall@K, NDCG@K, MAP, coverage). A personal portfolio project built in public over 30 days with one commit per day.</p>
+        <div class="daybar" aria-label="Build progress: day 8 of 30">
+          <div class="daybar-meta"><span>DAY 8 OF 30</span><span>76 TESTS PASSING</span></div>
+          <div class="daybar-track"><div class="daybar-fill" data-daypct="27"></div></div>
+        </div>
         <div class="tags">
           <span class="tag">Python</span><span class="tag">Collaborative Filtering</span><span class="tag">Matrix Factorization</span><span class="tag">Learning-to-Rank</span><span class="tag">NDCG</span><span class="tag">NumPy</span><span class="tag">Pandas</span>
         </div>
@@ -460,7 +521,7 @@
         </div>
       </article>
 
-      <article class="project-card reveal">
+      <article class="project-card reveal" data-cat="genai">
         <span class="badge-personal">Personal Project</span>
         <h3><a href="https://github.com/deepthikn91-tech/ai-ml-portfolio-projects/tree/main/rag-doc-qa" target="_blank" rel="noopener">RAG Document Q&amp;A</a></h3>
         <p>Retrieval-augmented generation service that answers questions over a folder of documents — ingestion, chunking, embeddings, and a FAISS vector index, with LLM answers grounded in retrieved passages and source citations, exposed through a FastAPI <span class="tag mono" style="padding:1px 7px">/ask</span> endpoint and an offline evaluation script for retrieval hit-rate and answer scoring.</p>
@@ -479,7 +540,7 @@
         </div>
       </article>
 
-      <article class="project-card reveal" data-delay="1">
+      <article class="project-card reveal" data-delay="1" data-cat="genai">
         <span class="badge-personal">Personal Project</span>
         <h3><a href="https://github.com/deepthikn91-tech/ai-ml-portfolio-projects/tree/main/langgraph-agent" target="_blank" rel="noopener">LangGraph Tool-Calling Agent</a></h3>
         <p>Multi-step agent built as a LangGraph state graph — a planner decomposes each task into tool steps, an executor runs them (calculator, web search, and read-only SQL over a sample database), and a human-in-the-loop approval checkpoint pauses execution before any database query runs.</p>
@@ -498,7 +559,7 @@
         </div>
       </article>
 
-      <article class="project-card reveal">
+      <article class="project-card reveal" data-cat="genai">
         <span class="badge-personal">Personal Project</span>
         <h3><a href="https://github.com/deepthikn91-tech/ai-ml-portfolio-projects/tree/main/llm-finetuning-eval" target="_blank" rel="noopener">LLM Fine-Tuning (LoRA/PEFT) + Evaluation</a></h3>
         <p>Fine-tunes a small open language model (distilgpt2) on an instruction dataset using LoRA adapters via Hugging Face PEFT and the TRL SFTTrainer, then evaluates the base and fine-tuned models side by side with a harness implementing RAGAS-style metrics (faithfulness, context precision, answer relevancy) in plain Python, with all results logged to Weights &amp; Biases.</p>
@@ -517,7 +578,7 @@
         </div>
       </article>
 
-      <article class="project-card reveal" data-delay="1">
+      <article class="project-card reveal" data-delay="1" data-cat="ml">
         <span class="badge-personal">Personal Project</span>
         <h3><a href="https://github.com/deepthikn91-tech/ai-ml-portfolio-projects/tree/main/kafka-streaming-ml" target="_blank" rel="noopener">Kafka Streaming ML Inference Pipeline</a></h3>
         <p>A real-time inference pipeline in which a Kafka producer publishes synthetic transaction events to a topic, a consumer group scores each event with a scikit-learn model and writes predictions to a sink, and a monitoring module tracks rolling performance plus PSI-based drift on the live stream. The broker runs locally via docker-compose.</p>
@@ -536,7 +597,7 @@
         </div>
       </article>
 
-      <article class="project-card reveal">
+      <article class="project-card reveal" data-cat="ml">
         <span class="badge-personal">Personal Project</span>
         <h3><a href="https://github.com/deepthikn91-tech/ai-ml-portfolio-projects/tree/main/mcp-k8s-platform" target="_blank" rel="noopener">MCP Server + Model Service Platform</a></h3>
         <p>A Model Context Protocol server exposing document search, calculator, and SQLite lookup tools to LLM applications, paired with a FastAPI model service and Streamlit UI, packaged in Docker, deployed with Kubernetes manifests (Deployment, Service, ConfigMap, health probes), and covered by a GitHub Actions CI pipeline that lints, compiles, and builds the image.</p>
@@ -555,7 +616,7 @@
         </div>
       </article>
 
-      <article class="project-card reveal" data-delay="1">
+      <article class="project-card reveal" data-delay="1" data-cat="genai platform">
         <span class="badge-app">Platform Build</span>
         <h3><a href="https://github.com/deepthikn91-tech/medimind_aI_platform" target="_blank" rel="noopener">MediMind AI Platform</a></h3>
         <p>Enterprise AI-powered Healthcare Platform built with Next.js, React, TypeScript, FastAPI, PostgreSQL, RAG, LangGraph, and OpenAI.</p>
@@ -568,7 +629,7 @@
         </a>
       </article>
 
-      <article class="project-card reveal">
+      <article class="project-card reveal" data-cat="platform">
         <span class="badge-app">Platform Build</span>
         <h3><a href="https://github.com/deepthikn91-tech/beacon-tax-ai-platform" target="_blank" rel="noopener">Beacon Tax AI Platform</a></h3>
         <p>AI platform for tax workflows.</p>
@@ -647,6 +708,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
         deepthikn.91@gmail.com
       </a>
+      <button type="button" class="btn btn-ghost" id="copyEmail">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy Email
+      </button>
       <a class="btn btn-ghost" href="https://github.com/deepthikn91-tech" target="_blank" rel="noopener">
         <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
         github.com/deepthikn91-tech
@@ -655,6 +720,11 @@
     <div class="fineprint">© 2026 Deepthi K · AI &amp; ML Engineer · Memphis, Tennessee</div>
   </div>
 </footer>
+
+<button type="button" class="to-top" id="toTop" aria-label="Back to top">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+</button>
+<div class="toast" id="toast" role="status" aria-live="polite">Email copied — deepthikn.91@gmail.com</div>
 
 <script>
 (function(){
@@ -844,6 +914,70 @@
       ticking = true;
     }
   }, { passive: true });
+
+  /* ---------- Project filters ---------- */
+  var filterBtns = document.querySelectorAll(".filter-btn");
+  var cards = document.querySelectorAll(".project-card[data-cat]");
+  filterBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      filterBtns.forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      var f = btn.getAttribute("data-filter");
+      cards.forEach(function(card){
+        var show = f === "all" || (card.getAttribute("data-cat") || "").split(" ").indexOf(f) !== -1;
+        card.classList.toggle("hide", !show);
+        if (show && !reduceMotion) {
+          card.classList.remove("pop");
+          void card.offsetWidth;
+          card.classList.add("pop");
+        }
+      });
+    });
+  });
+
+  /* ---------- Recsys day progress bar ---------- */
+  var dayFill = document.querySelector(".daybar-fill");
+  if (dayFill) {
+    var pct = parseFloat(dayFill.getAttribute("data-daypct") || "0");
+    if (reduceMotion || !("IntersectionObserver" in window)) {
+      dayFill.style.width = pct + "%";
+    } else {
+      var do2 = new IntersectionObserver(function(entries){
+        entries.forEach(function(en){
+          if (en.isIntersecting) { dayFill.style.width = pct + "%"; do2.disconnect(); }
+        });
+      }, { threshold: 0.4 });
+      do2.observe(dayFill);
+    }
+  }
+
+  /* ---------- Back to top ---------- */
+  var toTop = document.getElementById("toTop");
+  if (toTop) {
+    window.addEventListener("scroll", function(){
+      toTop.classList.toggle("show", window.scrollY > 600);
+    }, { passive: true });
+    toTop.addEventListener("click", function(){
+      window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+    });
+  }
+
+  /* ---------- Copy email ---------- */
+  var copyBtn = document.getElementById("copyEmail");
+  var toast = document.getElementById("toast");
+  if (copyBtn && toast) {
+    var toastTimer = null;
+    copyBtn.addEventListener("click", function(){
+      function showToast(){
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function(){ toast.classList.remove("show"); }, 2400);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText("deepthikn.91@gmail.com").then(showToast, showToast);
+      } else { showToast(); }
+    });
+  }
 })();
 </script>
 
