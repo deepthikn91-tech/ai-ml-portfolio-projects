@@ -14,8 +14,9 @@ first personalized model, the content-based recommender. Day 5's
 cold-start handling lives in ``cold_start.py`` (a wrapper around the
 models here, not another model). Week 2 adds collaborative filtering:
 user-based kNN (Day 8) and item-based kNN with top-k similarity
-sparsification (Day 9). Planned additions (see the 30-day roadmap in
-README.md): SVD matrix factorization in Week 3.
+sparsification (Day 9), plus Pearson and adjusted-cosine similarity
+variants for the item model (Day 10). Planned additions (see the
+30-day roadmap in README.md): SVD matrix factorization in Week 3.
 """
 
 from __future__ import annotations
@@ -351,20 +352,43 @@ class ItemKNNRecommender(BaseRecommender):
 
     Method, in full:
 
-    * compute plain cosine similarity between items over their raw
-      rating vectors (columns of the user-item matrix; missing
-      entries are 0). Centred variants - Pearson and adjusted
-      cosine - are Day 10's comparison, not today's default, so
-      Day 9 isolates the effect of switching the neighbourhood
-      axis from users to items,
+    * compute item-item similarity between items over their rating
+      vectors (columns of the user-item matrix; missing entries are
+      0). The ``similarity`` constructor argument selects the form
+      (Day 10 compares all three on the same split):
+
+      - ``"cosine"`` (Day 9 default): plain cosine over the raw
+        rating vectors. Ratings here are all positive, so every
+        similarity lands in [0, 1] - and, as Day 9 measured, the
+        scores collapse toward each user's mean.
+      - ``"pearson"``: cosine over item-mean-centred vectors (each
+        item's ratings centred on that item's own mean over its
+        raters). This is the vectorised form of Pearson correlation
+        between items: the numerator matches the pairwise form, but
+        the norms run over all users rather than co-raters only.
+        Similarities are signed, in [-1, 1].
+      - ``"adjusted_cosine"``: cosine over user-mean-centred
+        vectors (each rating centred on the rating *user's* mean,
+        Sarwar et al.'s adjusted cosine). This removes each user's
+        personal rating scale before items are compared, which is
+        the centring user-kNN already benefits from on its axis.
+        Also signed, in [-1, 1], with the same vectorised-norm
+        simplification as Pearson.
+
+      Signed similarities are kept, not clipped: a strongly negative
+      similarity is real evidence (users who loved an item's
+      neighbours tended to rate *this* item below their own mean),
+      and the scoring rule below uses it as such. Sparsification
+      therefore ranks neighbours by absolute similarity.
     * sparsify: keep only the ``n_neighbors`` strongest similarities
-      per item and zero the rest (self-similarity excluded). The
-      dense similarity matrix is ``n_items`` squared; top-k
-      sparsification is what makes item-kNN cheap to store and
-      score in a real catalog, and it also drops the long tail of
-      near-zero similarities that are mostly co-rating noise. The
-      sparsified matrix is row-wise, so it need not stay symmetric:
-      item A can keep B in its top-k while B drops A,
+      per item (by absolute value for the signed variants) and zero
+      the rest (self-similarity excluded). The dense similarity
+      matrix is ``n_items`` squared; top-k sparsification is what
+      makes item-kNN cheap to store and score in a real catalog, and
+      it also drops the long tail of near-zero similarities that are
+      mostly co-rating noise. The sparsified matrix is row-wise, so
+      it need not stay symmetric: item A can keep B in its top-k
+      while B drops A,
     * predict a user's score for an item as the similarity-weighted
       average of that user's own ratings for the item's kept
       neighbours, normalised by the sum of absolute weights over
@@ -377,39 +401,78 @@ class ItemKNNRecommender(BaseRecommender):
     the other personalized models use.
     """
 
-    def __init__(self, n_neighbors: int = 20) -> None:
-        """Validate and store the per-item neighbourhood size."""
+    SIMILARITIES = ("cosine", "pearson", "adjusted_cosine")
+
+    def __init__(self, n_neighbors: int = 20, similarity: str = "cosine") -> None:
+        """Validate and store the neighbourhood size and similarity form."""
         if n_neighbors < 1:
             raise ValueError(f"n_neighbors must be >= 1, got {n_neighbors}")
+        if similarity not in self.SIMILARITIES:
+            raise ValueError(
+                f"similarity must be one of {self.SIMILARITIES}, got {similarity!r}"
+            )
         self.n_neighbors = int(n_neighbors)
+        self.similarity = similarity
 
-    def fit(self, train: pd.DataFrame) -> "ItemKNNRecommender":
-        """Compute item cosine similarities and sparsify to top-k per item."""
-        super().fit(train)
-        norms = np.linalg.norm(self.matrix_, axis=0)
+    def _similarity_matrix(self) -> np.ndarray:
+        """Dense item-item similarity in the configured form, zero diagonal."""
+        if self.similarity == "cosine":
+            vectors = self.matrix_
+        elif self.similarity == "pearson":
+            counts = (self.matrix_ > 0).sum(axis=0)
+            means = np.divide(
+                self.matrix_.sum(axis=0),
+                counts,
+                out=np.zeros(self.n_items),
+                where=counts > 0,
+            )
+            vectors = np.where(
+                self.matrix_ > 0, self.matrix_ - means[None, :], 0.0
+            )
+        else:  # adjusted_cosine
+            counts = (self.matrix_ > 0).sum(axis=1)
+            means = np.divide(
+                self.matrix_.sum(axis=1),
+                counts,
+                out=np.full(self.n_users, 3.0),
+                where=counts > 0,
+            )
+            vectors = np.where(
+                self.matrix_ > 0, self.matrix_ - means[:, None], 0.0
+            )
+        norms = np.linalg.norm(vectors, axis=0)
         denom = np.outer(norms, norms)
         dense = np.divide(
-            self.matrix_.T @ self.matrix_,
+            vectors.T @ vectors,
             denom,
             out=np.zeros_like(denom),
             where=denom > 0,
         )
         np.fill_diagonal(dense, 0.0)
-        dense = np.clip(dense, 0.0, None)
+        if self.similarity == "cosine":
+            dense = np.clip(dense, 0.0, None)
+        return dense
+
+    def fit(self, train: pd.DataFrame) -> "ItemKNNRecommender":
+        """Compute item similarities and sparsify to top-k per item."""
+        super().fit(train)
+        dense = self._similarity_matrix()
         self.dense_similarity_ = dense
         k = min(self.n_neighbors, max(self.n_items - 1, 0))
         neighbours = np.zeros((self.n_items, k), dtype=int)
         weights = np.zeros((self.n_items, k), dtype=np.float64)
         sparse = np.zeros_like(dense)
         if k:
-            # Selection copy with the diagonal at -1, so an item can
-            # never be its own neighbour even when every true
-            # similarity is 0 and ties would otherwise include self.
-            select = dense.copy()
+            # Selection runs on absolute similarity (signed variants
+            # keep their strongest negative neighbours too), with the
+            # diagonal at -1 so an item can never be its own
+            # neighbour even when every true similarity is 0 and ties
+            # would otherwise include self.
+            select = np.abs(dense)
             np.fill_diagonal(select, -1.0)
             part = np.argpartition(-select, kth=k - 1, axis=1)[:, :k]
             part_weights = np.take_along_axis(dense, part, axis=1)
-            order = np.argsort(-part_weights, axis=1)
+            order = np.argsort(-np.abs(part_weights), axis=1)
             neighbours = np.take_along_axis(part, order, axis=1)
             weights = np.take_along_axis(part_weights, order, axis=1)
             rows = np.arange(self.n_items)[:, None]

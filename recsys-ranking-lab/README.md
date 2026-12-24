@@ -33,11 +33,14 @@ tests/        data validation tests for the generator and split (Day 2)
               + docstring guard for every public symbol (Day 7)
               + user-kNN tests (Day 8)
               + item-kNN + sparsification tests (Day 9)
+              + similarity-variant tests (Day 10)
 models.py     BaseRecommender interface + popularity baseline (Day 1)
               + random and most-recent baselines (Day 3)
               + content-based recommender on item topic vectors (Day 4)
               + user-based kNN CF, cosine similarity (Day 8)
               + item-based kNN CF, top-k sparsified cosine (Day 9)
+              + item-kNN similarity variants: Pearson and adjusted
+                cosine, signed, sparsified by absolute value (Day 10)
               -> SVD factorization (Week 3)
 compare_baselines.py  baseline comparison harness - P@K, R@K, hit rate,
               coverage for any model set on a shared split (Day 3)
@@ -51,6 +54,9 @@ cold_start.py confidence-blended popularity fallback for sparse/new
 compare_knn.py  user-kNN vs baselines on the same harness (Day 8)
 compare_item_knn.py  item-kNN vs user-kNN and baselines on the
               same harness (Day 9)
+compare_similarity.py  item-kNN similarity variants (cosine,
+              Pearson, adjusted cosine) vs popularity and user-kNN
+              on the same harness (Day 10)
 compare_cold_start.py  warmth simulation (keep 0/1/3/5 interactions
               for sampled users): popularity vs raw content vs the
               Day 5 blended wrapper (Day 5)
@@ -74,11 +80,12 @@ python compare_content.py         # Day 4: content-based vs baselines + oracle
 python compare_cold_start.py      # Day 5: cold-start warmth simulation
 python compare_knn.py             # Day 8: user-kNN vs baselines
 python compare_item_knn.py        # Day 9: item-kNN vs user-kNN + baselines
+python compare_similarity.py      # Day 10: item-kNN similarity variants
 python compare_baselines.py --users 100 --items 80 --seed 7 --k 5
                                   # Day 6: any script takes --users/
                                   # --items/--topics/--interactions-per-user/
                                   # --seed/--split-seed/--test-fraction/--k
-python -m unittest discover -s tests -v   # Day 2-9: validation + model tests
+python -m unittest discover -s tests -v   # Day 2-10: validation + model tests
 ```
 
 ## Baseline snapshot (Day 3, default seed, K = 10)
@@ -240,6 +247,36 @@ sparsification itself is verified separately by unit tests: at
 most k non-zero similarities per item, zero diagonal, and with
 k=1 on the generated data most dense entries are dropped.
 
+## Similarity-variant snapshot (Day 10, default seed, K = 10)
+
+| model | P@10 | R@10 | Hit@10 | Cov@10 |
+|---|---|---|---|---|
+| popularity | 0.1033 | 0.1722 | 0.7233 | 0.1000 |
+| user_knn (k=20, cosine) | 0.0953 | 0.1589 | 0.6700 | 0.5350 |
+| item_knn cosine (k=20) | 0.0357 | 0.0594 | 0.3200 | 1.0000 |
+| item_knn Pearson (k=20) | 0.0403 | 0.0672 | 0.3467 | 0.9950 |
+| item_knn adjusted cosine (k=20) | 0.0687 | 0.1144 | 0.5367 | 0.9600 |
+
+Day 10 tests Day 9's diagnosis head-on: was plain cosine's collapse
+caused by missing centring, and if so, centring on which axis? The
+answer is split. Adjusted cosine - centring each rating on the
+*user's* mean before comparing items - nearly doubles item-kNN
+precision (0.0357 to 0.0687) and lifts hit rate from 0.3200 to
+0.5367, confirming that per-user rating scale was most of the noise:
+it is the same centring that made user-kNN work, applied on the
+other axis. Pearson - centring on each *item's* mean - barely moves
+(0.0403): it removes an item's average-rating offset, but the score
+is a weighted average of one user's own ratings, so what corrupts
+it is that user's scale, not the items' offsets. Neither variant
+beats popularity (0.1033) or user-kNN (0.0953), and coverage stays
+near-total for all three item variants - centring fixes much of the
+item axis's precision problem, not all of it. Two implementation
+notes: both centred variants keep signed similarities (a strong
+negative is evidence, and sparsification ranks by absolute value),
+and both use the vectorised norm over all users rather than
+co-raters only - the simplification is documented in the model
+docstring, not hidden.
+
 ## Dataset snapshot (Day 2, default seed)
 
 300 users x 200 items, 9,000 interactions, density 0.1500. Ratings skew
@@ -275,7 +312,7 @@ exactly 20% per user with zero overlapping user-item pairs.
 ### Week 2 (Dec 22-28): Collaborative filtering
 - [x] Day 8: User-based kNN with cosine similarity
 - [x] Day 9: Item-based kNN with top-k similarity sparsification
-- Day 10: Similarity variants (Pearson, adjusted cosine) compared
+- [x] Day 10: Similarity variants (Pearson, adjusted cosine) compared
 - Day 11: Neighborhood size (k) sweep and sensitivity notes
 - Day 12: Rating prediction (RMSE/MAE) alongside ranking output
 - Day 13: Handling sparse users and similarity shrinkage
@@ -342,6 +379,14 @@ exactly 20% per user with zero overlapping user-item pairs.
   floor, at coverage 1.0000). Centring is not a refinement - on
   this data it is the difference between signal and no signal,
   which is why Day 10 compares centred similarity variants.
+- Why centring axis matters more than centring itself: Day 10's
+  two centred variants differ only in what the mean is taken over,
+  and they land far apart - adjusted cosine (user-mean centring)
+  nearly doubles item-kNN precision to 0.0687, Pearson (item-mean
+  centring) reaches only 0.0403. The score is an average of one
+  user's ratings, so removing that user's scale is the fix;
+  removing items' average offsets is not. "Use Pearson" is not a
+  complete answer to "should we centre?" - the axis is the answer.
 - Why cleanup gets its own day, with a guard test: docstrings written
   in Week 1 are cheap because the design decisions are still fresh;
   written in Week 4 they would be archaeology. Day 7's
