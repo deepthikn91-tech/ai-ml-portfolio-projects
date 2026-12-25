@@ -34,6 +34,7 @@ tests/        data validation tests for the generator and split (Day 2)
               + user-kNN tests (Day 8)
               + item-kNN + sparsification tests (Day 9)
               + similarity-variant tests (Day 10)
+              + neighbourhood-sweep tests (Day 11)
 models.py     BaseRecommender interface + popularity baseline (Day 1)
               + random and most-recent baselines (Day 3)
               + content-based recommender on item topic vectors (Day 4)
@@ -57,6 +58,9 @@ compare_item_knn.py  item-kNN vs user-kNN and baselines on the
 compare_similarity.py  item-kNN similarity variants (cosine,
               Pearson, adjusted cosine) vs popularity and user-kNN
               on the same harness (Day 10)
+sweep_knn.py  neighbourhood-size sweep (1, 5, 10, 20, 40, 80) for
+              user-kNN and item-kNN (adjusted cosine), with the
+              best size per model (Day 11)
 compare_cold_start.py  warmth simulation (keep 0/1/3/5 interactions
               for sampled users): popularity vs raw content vs the
               Day 5 blended wrapper (Day 5)
@@ -81,11 +85,12 @@ python compare_cold_start.py      # Day 5: cold-start warmth simulation
 python compare_knn.py             # Day 8: user-kNN vs baselines
 python compare_item_knn.py        # Day 9: item-kNN vs user-kNN + baselines
 python compare_similarity.py      # Day 10: item-kNN similarity variants
+python sweep_knn.py               # Day 11: neighbourhood-size sweep
 python compare_baselines.py --users 100 --items 80 --seed 7 --k 5
                                   # Day 6: any script takes --users/
                                   # --items/--topics/--interactions-per-user/
                                   # --seed/--split-seed/--test-fraction/--k
-python -m unittest discover -s tests -v   # Day 2-10: validation + model tests
+python -m unittest discover -s tests -v   # Day 2-11: validation + model tests
 ```
 
 ## Baseline snapshot (Day 3, default seed, K = 10)
@@ -277,6 +282,44 @@ and both use the vectorised norm over all users rather than
 co-raters only - the simplification is documented in the model
 docstring, not hidden.
 
+## Neighbourhood sweep snapshot (Day 11, default seed, K = 10)
+
+| model | neigh | P@10 | R@10 | Hit@10 | Cov@10 |
+|---|---|---|---|---|---|
+| popularity | - | 0.1033 | 0.1722 | 0.7233 | 0.1000 |
+| user_knn | 1 | 0.0460 | 0.0767 | 0.3867 | 0.9150 |
+| user_knn | 5 | 0.0637 | 0.1061 | 0.4967 | 0.9000 |
+| user_knn | 10 | 0.0847 | 0.1411 | 0.6333 | 0.7650 |
+| user_knn | 20 | 0.0953 | 0.1589 | 0.6700 | 0.5350 |
+| user_knn | 40 | 0.0997 | 0.1661 | 0.6933 | 0.2650 |
+| user_knn | 80 | 0.1020 | 0.1700 | 0.7000 | 0.1750 |
+| item_adjusted | 1 | 0.0730 | 0.1217 | 0.5433 | 0.7050 |
+| item_adjusted | 5 | 0.0873 | 0.1456 | 0.6367 | 0.9300 |
+| item_adjusted | 10 | 0.0817 | 0.1361 | 0.6033 | 0.9450 |
+| item_adjusted | 20 | 0.0687 | 0.1144 | 0.5367 | 0.9600 |
+| item_adjusted | 40 | 0.0700 | 0.1167 | 0.5400 | 0.9350 |
+| item_adjusted | 80 | 0.0680 | 0.1133 | 0.5100 | 0.9700 |
+
+Day 11 sweeps the one number Days 8-10 took on faith (k = 20), and
+the two axes answer oppositely. User-kNN improves monotonically
+with neighbourhood size - 0.0460 at k = 1 to 0.1020 at k = 80 -
+but never beats popularity (0.1033), and the mechanism is visible
+in coverage: as the neighbourhood widens past a quarter of all
+users, coverage collapses from 0.9150 to 0.1750, toward
+popularity's own 0.1000. Averaging more neighbours buys precision
+here by becoming *less* personal, not by finding better neighbours
+- the gain is variance reduction on the way to the crowd average.
+Item-kNN (adjusted cosine) peaks early instead: best at k = 5
+(0.0873, well above its k = 20 value of 0.0687), then flat to
+slightly declining, with coverage near-total at every size. For
+items, a short neighbour list is the signal and a long one dilutes
+it - the opposite sensitivity. Practical consequence, recorded not
+promised: the defaults going forward should differ by axis
+(user-kNN large, item-kNN small), and neither axis at any size
+swept beats popularity on precision on this generator. Plain item
+cosine was not swept: Day 10 diagnosed its failure as centring,
+not neighbourhood size.
+
 ## Dataset snapshot (Day 2, default seed)
 
 300 users x 200 items, 9,000 interactions, density 0.1500. Ratings skew
@@ -313,7 +356,7 @@ exactly 20% per user with zero overlapping user-item pairs.
 - [x] Day 8: User-based kNN with cosine similarity
 - [x] Day 9: Item-based kNN with top-k similarity sparsification
 - [x] Day 10: Similarity variants (Pearson, adjusted cosine) compared
-- Day 11: Neighborhood size (k) sweep and sensitivity notes
+- [x] Day 11: Neighborhood size (k) sweep and sensitivity notes
 - Day 12: Rating prediction (RMSE/MAE) alongside ranking output
 - Day 13: Handling sparse users and similarity shrinkage
 - Day 14: Week 2 cleanup and intermediate results table
@@ -387,6 +430,16 @@ exactly 20% per user with zero overlapping user-item pairs.
   user's ratings, so removing that user's scale is the fix;
   removing items' average offsets is not. "Use Pearson" is not a
   complete answer to "should we centre?" - the axis is the answer.
+- Why a hyperparameter sweep can indict the hyperparameter's
+  premise: user-kNN's precision rises monotonically as the
+  neighbourhood grows to 80 of 300 users (P@10 0.0460 to 0.1020),
+  but coverage collapses toward popularity's as it does (0.9150
+  to 0.1750, vs popularity's 0.1000) - the sweep shows the model
+  improving by becoming less personal, which is a finding about
+  the signal (neighbour agreement is weak and noisy here), not a
+  tuning win. Item-kNN peaks at k = 5 instead (0.0873), so "the
+  right k" is per-axis, and reporting only the best row of a sweep
+  without the coverage column would have hidden all of this.
 - Why cleanup gets its own day, with a guard test: docstrings written
   in Week 1 are cheap because the design decisions are still fresh;
   written in Week 4 they would be archaeology. Day 7's
