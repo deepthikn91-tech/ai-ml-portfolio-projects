@@ -35,6 +35,7 @@ tests/        data validation tests for the generator and split (Day 2)
               + item-kNN + sparsification tests (Day 9)
               + similarity-variant tests (Day 10)
               + neighbourhood-sweep tests (Day 11)
+              + rating-prediction tests (Day 12)
 models.py     BaseRecommender interface + popularity baseline (Day 1)
               + random and most-recent baselines (Day 3)
               + content-based recommender on item topic vectors (Day 4)
@@ -61,6 +62,10 @@ compare_similarity.py  item-kNN similarity variants (cosine,
 sweep_knn.py  neighbourhood-size sweep (1, 5, 10, 20, 40, 80) for
               user-kNN and item-kNN (adjusted cosine), with the
               best size per model (Day 11)
+rating_prediction.py  RMSE/MAE/bias for rating-scale predictors
+              (global/user/item mean, user+item bias, user-kNN and
+              item-kNN via a score adapter) alongside ranking P@K
+              for the same fitted models (Day 12)
 compare_cold_start.py  warmth simulation (keep 0/1/3/5 interactions
               for sampled users): popularity vs raw content vs the
               Day 5 blended wrapper (Day 5)
@@ -86,11 +91,12 @@ python compare_knn.py             # Day 8: user-kNN vs baselines
 python compare_item_knn.py        # Day 9: item-kNN vs user-kNN + baselines
 python compare_similarity.py      # Day 10: item-kNN similarity variants
 python sweep_knn.py               # Day 11: neighbourhood-size sweep
+python rating_prediction.py       # Day 12: RMSE/MAE alongside ranking
 python compare_baselines.py --users 100 --items 80 --seed 7 --k 5
                                   # Day 6: any script takes --users/
                                   # --items/--topics/--interactions-per-user/
                                   # --seed/--split-seed/--test-fraction/--k
-python -m unittest discover -s tests -v   # Day 2-11: validation + model tests
+python -m unittest discover -s tests -v   # Day 2-12: validation + model tests
 ```
 
 ## Baseline snapshot (Day 3, default seed, K = 10)
@@ -320,6 +326,41 @@ swept beats popularity on precision on this generator. Plain item
 cosine was not swept: Day 10 diagnosed its failure as centring,
 not neighbourhood size.
 
+## Rating-prediction snapshot (Day 12, default seed, K = 10)
+
+| model | RMSE | MAE | Bias | P@10 | R@10 |
+|---|---|---|---|---|---|
+| global_mean | 0.8363 | 0.6441 | +0.0081 | - | - |
+| user_mean | 0.8557 | 0.6526 | +0.0081 | - | - |
+| item_mean | 0.6099 | 0.4578 | +0.0117 | - | - |
+| bias (user + item) | 0.6278 | 0.4809 | +0.0112 | - | - |
+| user_knn (k=20) | 0.7799 | 0.6014 | +0.0301 | 0.0953 | 0.1589 |
+| item_adjusted (k=20) | 1.2441 | 1.0208 | -0.8660 | 0.0687 | 0.1144 |
+| popularity (ranking only) | - | - | - | 0.1033 | 0.1722 |
+
+Day 12 adds the rating axis, and it reorders the field. The best
+rating predictor is the simplest personalized-free one: an item's
+own train mean (RMSE 0.6099) beats the user+item bias model
+(0.6278), user-kNN (0.7799) and even the global mean by a wide
+margin - on this generator an item's average rating carries real
+information about its next rating (the affinity-to-rating mapping
+is global, so broadly liked items are liked again), while a *user's*
+mean carries almost none: user_mean is slightly worse than the
+global mean (0.8557 vs 0.8363), because a user's train mean mostly
+records which items they happened to sample, not a generosity
+trait, and adding that noisy user bias is also why the bias model
+trails item_mean alone. The sharpest result is item-kNN with
+adjusted cosine: a usable ranking score (P@10 0.0687, Day 10) that
+is a badly calibrated rating - RMSE 1.2441 with bias -0.8660,
+because its signed-similarity weighted average systematically
+shrinks scores below the rating scale. Ranking and rating are
+different claims about a number, and this table is the proof
+inside one project: popularity and content scores are therefore
+not given RMSEs at all (their scores never claimed to be ratings),
+and no model here wins both axes - item_mean has no ranking,
+user-kNN is second on rating among personalized models and second
+on ranking, popularity still leads ranking alone.
+
 ## Dataset snapshot (Day 2, default seed)
 
 300 users x 200 items, 9,000 interactions, density 0.1500. Ratings skew
@@ -357,7 +398,7 @@ exactly 20% per user with zero overlapping user-item pairs.
 - [x] Day 9: Item-based kNN with top-k similarity sparsification
 - [x] Day 10: Similarity variants (Pearson, adjusted cosine) compared
 - [x] Day 11: Neighborhood size (k) sweep and sensitivity notes
-- Day 12: Rating prediction (RMSE/MAE) alongside ranking output
+- [x] Day 12: Rating prediction (RMSE/MAE) alongside ranking output
 - Day 13: Handling sparse users and similarity shrinkage
 - Day 14: Week 2 cleanup and intermediate results table
 
@@ -440,6 +481,16 @@ exactly 20% per user with zero overlapping user-item pairs.
   tuning win. Item-kNN peaks at k = 5 instead (0.0873), so "the
   right k" is per-axis, and reporting only the best row of a sweep
   without the coverage column would have hidden all of this.
+- Why a ranking score is not a rating prediction: Day 12 puts
+  both axes on one table and they disagree - item-mean is the best
+  rating predictor (RMSE 0.6099) and produces no ranking at all,
+  while item-kNN's adjusted-cosine score ranks at P@10 0.0687 yet
+  predicts ratings at RMSE 1.2441 with a -0.866 bias, because a
+  signed weighted average is an ordering device, not a calibrated
+  estimate. Computing RMSE for a score that never claimed to be a
+  rating (popularity's smoothed log-count, a topic dot product)
+  measures a unit mismatch, not accuracy - so those rows are
+  honestly blank.
 - Why cleanup gets its own day, with a guard test: docstrings written
   in Week 1 are cheap because the design decisions are still fresh;
   written in Week 4 they would be archaeology. Day 7's
