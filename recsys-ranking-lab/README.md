@@ -36,6 +36,7 @@ tests/        data validation tests for the generator and split (Day 2)
               + similarity-variant tests (Day 10)
               + neighbourhood-sweep tests (Day 11)
               + rating-prediction tests (Day 12)
+              + shrinkage / sparse-user tests (Day 13)
 models.py     BaseRecommender interface + popularity baseline (Day 1)
               + random and most-recent baselines (Day 3)
               + content-based recommender on item topic vectors (Day 4)
@@ -66,6 +67,11 @@ rating_prediction.py  RMSE/MAE/bias for rating-scale predictors
               (global/user/item mean, user+item bias, user-kNN and
               item-kNN via a score adapter) alongside ranking P@K
               for the same fitted models (Day 12)
+shrinkage.py  similarity shrinkage sweep (beta 0-100, both kNN
+              axes; factor n_co/(n_co+beta) now a `shrinkage`
+              argument on both kNN models) plus a sparse-user
+              table truncating every user to 3/5/10/24 train
+              ratings, raw vs shrunk (Day 13)
 compare_cold_start.py  warmth simulation (keep 0/1/3/5 interactions
               for sampled users): popularity vs raw content vs the
               Day 5 blended wrapper (Day 5)
@@ -92,11 +98,12 @@ python compare_item_knn.py        # Day 9: item-kNN vs user-kNN + baselines
 python compare_similarity.py      # Day 10: item-kNN similarity variants
 python sweep_knn.py               # Day 11: neighbourhood-size sweep
 python rating_prediction.py       # Day 12: RMSE/MAE alongside ranking
+python shrinkage.py               # Day 13: shrinkage sweep + sparse users
 python compare_baselines.py --users 100 --items 80 --seed 7 --k 5
                                   # Day 6: any script takes --users/
                                   # --items/--topics/--interactions-per-user/
                                   # --seed/--split-seed/--test-fraction/--k
-python -m unittest discover -s tests -v   # Day 2-12: validation + model tests
+python -m unittest discover -s tests -v   # Day 2-13: validation + model tests
 ```
 
 ## Baseline snapshot (Day 3, default seed, K = 10)
@@ -361,6 +368,54 @@ and no model here wins both axes - item_mean has no ranking,
 user-kNN is second on rating among personalized models and second
 on ranking, popularity still leads ranking alone.
 
+## Shrinkage + sparse-user snapshot (Day 13, default seed, K = 10)
+
+Shrinkage sweep (user-kNN at k = 20, item-kNN adjusted cosine at
+its Day 11 neighbourhood k = 5):
+
+| model | beta | P@10 | R@10 | Cov@10 |
+|---|---|---|---|---|
+| popularity | - | 0.1033 | 0.1722 | 0.1000 |
+| user_knn | 0 | 0.0953 | 0.1589 | 0.5350 |
+| user_knn | 5 | 0.0970 | 0.1617 | 0.5350 |
+| user_knn | 10 | 0.0983 | 0.1639 | 0.5050 |
+| user_knn | 25 | 0.0977 | 0.1628 | 0.5250 |
+| user_knn | 100 | 0.0953 | 0.1589 | 0.5350 |
+| item_adjusted | 0 | 0.0873 | 0.1456 | 0.9300 |
+| item_adjusted | 5 | 0.0893 | 0.1489 | 0.7200 |
+| item_adjusted | 10 | 0.0830 | 0.1383 | 0.6800 |
+| item_adjusted | 100 | 0.0740 | 0.1233 | 0.6550 |
+
+Sparse users (every user truncated; shrunk = beta 25, fixed in
+advance, not the sweep's winner):
+
+| keep | popularity | user_knn raw | user_knn shrunk |
+|---|---|---|---|
+| 3 | 0.0800 | 0.0430 | 0.0430 |
+| 5 | 0.0867 | 0.0600 | 0.0583 |
+| 10 | 0.0900 | 0.0667 | 0.0713 |
+| 24 (full) | 0.1033 | 0.0953 | 0.0977 |
+
+Day 13's result is small, real, and bounded. Shrinkage does help
+where there is enough data for co-rating counts to differ: user-kNN
+peaks at beta = 10 (0.0983 vs 0.0953 unshrunk) and item-kNN at
+beta = 5 (0.0893 vs 0.0873), and heavier shrinkage hands the gains
+back (item-kNN falls to 0.0740 at beta = 100, its coverage dropping
+0.93 to 0.66 as mid-support similarities are zeroed out of the
+top-k). But no beta on either axis beats popularity (0.1033). The
+sparse table shows why the technique cannot rescue thin users:
+at keep = 3 the shrunk model is *identical* to raw (0.0430) -
+when every pair has one or two co-ratings the factor is nearly
+uniform, so the ranking barely moves - at keep = 5 it is slightly
+worse (0.0583 vs 0.0600), and only from keep = 10 up does it earn
+its keep (0.0713 vs 0.0667). Meanwhile the sparse regime itself is
+brutal for everyone: at keep = 3 even popularity drops to 0.0800,
+because its counts are estimated from the same thinned train.
+Shrinkage reweights evidence; it does not create it - the honest
+fixes for sparse users remain the Day 5 ones (fall back, blend,
+ask for seed ratings), with shrinkage as a mild correction once
+some history exists.
+
 ## Dataset snapshot (Day 2, default seed)
 
 300 users x 200 items, 9,000 interactions, density 0.1500. Ratings skew
@@ -399,7 +454,7 @@ exactly 20% per user with zero overlapping user-item pairs.
 - [x] Day 10: Similarity variants (Pearson, adjusted cosine) compared
 - [x] Day 11: Neighborhood size (k) sweep and sensitivity notes
 - [x] Day 12: Rating prediction (RMSE/MAE) alongside ranking output
-- Day 13: Handling sparse users and similarity shrinkage
+- [x] Day 13: Handling sparse users and similarity shrinkage
 - Day 14: Week 2 cleanup and intermediate results table
 
 ### Week 3 (Dec 29 - Jan 4): Matrix factorization + ranking
@@ -491,6 +546,15 @@ exactly 20% per user with zero overlapping user-item pairs.
   rating (popularity's smoothed log-count, a topic dot product)
   measures a unit mismatch, not accuracy - so those rows are
   honestly blank.
+- Why shrinkage is a correction, not a rescue: Day 13's factor
+  n_co/(n_co+beta) helps exactly where co-rating counts can
+  separate signal from luck (user-kNN 0.0953 to 0.0983 at
+  beta = 10) and does literally nothing at keep = 3 ratings per
+  user, where every pair's count is 1-2 and the factor is nearly
+  uniform. A technique whose mechanism is "trust well-supported
+  estimates more" has nothing to work with when nothing is
+  well-supported - which is why sparse users get fallbacks and
+  blending (Day 5), and shrinkage only polishes the warm regime.
 - Why cleanup gets its own day, with a guard test: docstrings written
   in Week 1 are cheap because the design decisions are still fresh;
   written in Week 4 they would be archaeology. Day 7's

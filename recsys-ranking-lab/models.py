@@ -270,13 +270,24 @@ class UserKNNRecommender(BaseRecommender):
     Bayesian-smoothed popularity ordering, the same honest fallback
     the content-based model uses. Neighbourhood size is a constructor
     argument so Day 11 can sweep it without editing the model.
+
+    Day 13 adds ``shrinkage``: a similarity computed from very few
+    co-rated items is mostly noise (two users who both rated one
+    blockbuster 5 stars are not thereby twins), so each similarity
+    is multiplied by ``n_co / (n_co + shrinkage)``, where ``n_co``
+    is the pair's co-rating count. ``shrinkage=0`` (the default)
+    reproduces the Day 8 model exactly; larger values trust only
+    similarities backed by many shared ratings.
     """
 
-    def __init__(self, n_neighbors: int = 20) -> None:
-        """Validate and store the neighbourhood size."""
+    def __init__(self, n_neighbors: int = 20, shrinkage: float = 0.0) -> None:
+        """Validate and store the neighbourhood size and shrinkage."""
         if n_neighbors < 1:
             raise ValueError(f"n_neighbors must be >= 1, got {n_neighbors}")
+        if shrinkage < 0:
+            raise ValueError(f"shrinkage must be >= 0, got {shrinkage}")
         self.n_neighbors = int(n_neighbors)
+        self.shrinkage = float(shrinkage)
 
     def fit(self, train: pd.DataFrame) -> "UserKNNRecommender":
         """Compute user means, cosine similarities and top neighbours."""
@@ -296,7 +307,12 @@ class UserKNNRecommender(BaseRecommender):
             centred @ centred.T, denom, out=np.zeros_like(denom), where=denom > 0
         )
         np.fill_diagonal(sim, 0.0)
+        observed = (self.matrix_ > 0).astype(np.float64)
+        self.co_ratings_ = observed @ observed.T
+        if self.shrinkage > 0:
+            sim = sim * self.co_ratings_ / (self.co_ratings_ + self.shrinkage)
         sim = np.clip(sim, 0.0, None)
+        np.fill_diagonal(sim, 0.0)
         self.similarity_ = sim
         k = min(self.n_neighbors, max(self.n_users - 1, 0))
         neighbours = np.zeros((self.n_users, k), dtype=int)
@@ -403,16 +419,32 @@ class ItemKNNRecommender(BaseRecommender):
 
     SIMILARITIES = ("cosine", "pearson", "adjusted_cosine")
 
-    def __init__(self, n_neighbors: int = 20, similarity: str = "cosine") -> None:
-        """Validate and store the neighbourhood size and similarity form."""
+    def __init__(
+        self,
+        n_neighbors: int = 20,
+        similarity: str = "cosine",
+        shrinkage: float = 0.0,
+    ) -> None:
+        """Validate and store neighbourhood size, similarity, shrinkage.
+
+        ``shrinkage`` is Day 13's significance weighting, as in
+        :class:`UserKNNRecommender`: each item-item similarity is
+        multiplied by ``n_co / (n_co + shrinkage)`` over the pair's
+        co-rating count, so similarities resting on one or two
+        shared raters shrink toward 0. The default 0 reproduces
+        Days 9-10 exactly.
+        """
         if n_neighbors < 1:
             raise ValueError(f"n_neighbors must be >= 1, got {n_neighbors}")
         if similarity not in self.SIMILARITIES:
             raise ValueError(
                 f"similarity must be one of {self.SIMILARITIES}, got {similarity!r}"
             )
+        if shrinkage < 0:
+            raise ValueError(f"shrinkage must be >= 0, got {shrinkage}")
         self.n_neighbors = int(n_neighbors)
         self.similarity = similarity
+        self.shrinkage = float(shrinkage)
 
     def _similarity_matrix(self) -> np.ndarray:
         """Dense item-item similarity in the configured form, zero diagonal."""
@@ -451,6 +483,11 @@ class ItemKNNRecommender(BaseRecommender):
         np.fill_diagonal(dense, 0.0)
         if self.similarity == "cosine":
             dense = np.clip(dense, 0.0, None)
+        if self.shrinkage > 0:
+            observed = (self.matrix_ > 0).astype(np.float64)
+            co_ratings = observed.T @ observed
+            dense = dense * co_ratings / (co_ratings + self.shrinkage)
+            np.fill_diagonal(dense, 0.0)
         return dense
 
     def fit(self, train: pd.DataFrame) -> "ItemKNNRecommender":
