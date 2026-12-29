@@ -15,8 +15,9 @@ cold-start handling lives in ``cold_start.py`` (a wrapper around the
 models here, not another model). Week 2 adds collaborative filtering:
 user-based kNN (Day 8) and item-based kNN with top-k similarity
 sparsification (Day 9), plus Pearson and adjusted-cosine similarity
-variants for the item model (Day 10). Planned additions (see the
-30-day roadmap in README.md): SVD matrix factorization in Week 3.
+variants for the item model (Day 10). Week 3 adds matrix
+factorization: truncated SVD over the user-mean-centred matrix
+(Day 15).
 """
 
 from __future__ import annotations
@@ -551,3 +552,118 @@ class ItemKNNRecommender(BaseRecommender):
             where=denominator > 0,
         )
         return scores
+
+
+class SVDRecommender(BaseRecommender):
+    """Personalized model (Day 15): truncated SVD matrix factorization.
+
+    Week 2's neighbour models read interactions through raw agreement
+    between users or items, and Day 14 pinned their ceiling: no kNN
+    configuration beats popularity on Precision@10, and the closest
+    row buys its precision by collapsing coverage toward popularity's
+    own. This model changes the model class. Instead of averaging
+    neighbours, it compresses the whole rating matrix into latent
+    factors - directions of co-variation that no single user or item
+    owns - and predicts from that compressed representation.
+
+    Method, in full:
+
+    * centre each user's ratings on that user's own mean (the same
+      centring that made user-kNN work on Day 8), with missing
+      entries 0 after centring, i.e. neutral,
+    * compute the full singular value decomposition of the centred
+      matrix with ``numpy.linalg.svd`` and keep only the top
+      ``n_factors`` singular values/vectors (truncated SVD),
+    * a user's score for every item is their mean plus the
+      reconstruction of their centred row from those factors:
+      ``U_k diag(s_k) Vt_k``. The factors are stored as
+      ``user_factors_`` (``U_k diag(s_k)``) and ``item_factors_``
+      (``Vt_k`` transposed), so a score is also a dot product of a
+      user factor vector with an item factor vector - the form a
+      production factorization model serves.
+
+    Truncation is the regularizer here: keeping every factor would
+    reproduce the centred matrix exactly, including its noise (and
+    its zeros, i.e. it would predict "user mean" for every unseen
+    item and rank nothing). Keeping few factors forces the model to
+    explain ratings through shared structure only. How many factors
+    this generator actually supports is Day 16's sweep, not a claim
+    made in advance; the default (20) is a starting point in the
+    middle of that sweep's range, not a tuned optimum.
+
+    Two honest limits:
+
+    * SVD is computed on the dense centred matrix in one shot - the
+      right tool at this project's scale (300 x 200) and the clearest
+      way to show the math, but not how a large catalog trains
+      (stochastic gradient descent on observed entries only, e.g.
+      classic matrix factorization, scales because it never builds
+      the dense matrix or imputes zeros for missing entries). The
+      zero-imputation is a real modelling choice, documented here:
+      an unrated item counts as "rated at this user's mean", which
+      biases factors toward the observed pattern's complement less
+      than raw-value imputation would, but it is still imputation.
+    * an unseen user has no factor vector; ``score`` falls back to
+      the Bayesian-smoothed popularity ordering, the same honest
+      fallback the other personalized models use.
+    """
+
+    def __init__(self, n_factors: int = 20) -> None:
+        """Validate and store the number of latent factors to keep."""
+        if n_factors < 1:
+            raise ValueError(f"n_factors must be >= 1, got {n_factors}")
+        self.n_factors = int(n_factors)
+
+    def fit(self, train: pd.DataFrame) -> "SVDRecommender":
+        """Centre by user mean and compute the truncated SVD."""
+        super().fit(train)
+        counts = (self.matrix_ > 0).sum(axis=1)
+        sums = self.matrix_.sum(axis=1)
+        self.user_means_ = np.divide(
+            sums, counts, out=np.full(self.n_users, 3.0), where=counts > 0
+        )
+        centred = np.where(
+            self.matrix_ > 0, self.matrix_ - self.user_means_[:, None], 0.0
+        )
+        self.centred_ = centred
+        u, s, vt = np.linalg.svd(centred, full_matrices=False)
+        k = min(self.n_factors, s.size)
+        self.n_factors_effective_ = int(k)
+        self.singular_values_ = s[:k].copy()
+        self.user_factors_ = u[:, :k] * s[:k][None, :]
+        self.item_factors_ = vt[:k].T.copy()
+        self.reconstructed_ = self.user_factors_ @ self.item_factors_.T
+        # Popularity fallback for unseen users.
+        item_counts = (self.matrix_ > 0).sum(axis=0)
+        item_means = np.divide(
+            self.matrix_.sum(axis=0),
+            item_counts,
+            out=np.zeros(self.n_items),
+            where=item_counts > 0,
+        )
+        smoothed = (item_means * item_counts + 3.0 * 5.0) / (item_counts + 5.0)
+        self.popularity_ = smoothed * np.log1p(item_counts)
+        return self
+
+    def score(self, user: int) -> np.ndarray:
+        """User mean plus the truncated reconstruction of their row."""
+        if not (0 <= user < self.n_users):
+            return self.popularity_.copy()
+        return self.user_means_[user] + self.reconstructed_[user]
+
+    def explained_variance_ratio(self) -> float:
+        """Share of centred-matrix energy kept by the truncation.
+
+        Computed from the singular values as ``sum(s_k**2) /
+        sum(s_all**2)`` over the factors this fit kept, relative to
+        the full decomposition recomputed from the stored centred
+        matrix - a scale-free summary of how much structure the
+        chosen factor count retains, used by Day 16's sweep.
+        """
+        if not hasattr(self, "centred_"):
+            raise ValueError("model is not fitted yet")
+        full = np.linalg.svd(self.centred_, compute_uv=False)
+        total = float(np.sum(full ** 2))
+        if total <= 0.0:
+            return 0.0
+        return float(np.sum(self.singular_values_ ** 2) / total)
