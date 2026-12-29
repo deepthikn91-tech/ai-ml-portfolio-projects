@@ -275,9 +275,129 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
   .card:hover,.btn:hover,.skill-card:hover,.arch-card:hover{transform:none}
   .dg path.flow{animation:none}
 }
+
+/* === Improvement pass: impact band, folding, interactivity === */
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--grad);z-index:120;border-radius:0 3px 3px 0}
+.grad-border{position:relative}
+.grad-border::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;z-index:3;pointer-events:none;
+  background:linear-gradient(120deg,#38BDF8,#4F8CFF,#8B7CFF,#38BDF8);background-size:300% 300%;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  animation:borderflow 8s linear infinite;
+}
+@keyframes borderflow{to{background-position:300% 0}}
+
+/* Impact band */
+.impact{
+  margin-top:34px;border-radius:20px;padding:24px 26px 12px;box-shadow:var(--shadow);
+  background:linear-gradient(165deg,rgba(16,24,39,.94),rgba(8,11,18,.97));
+  border:1px solid rgba(255,255,255,.07);
+}
+.impact-head{display:flex;justify-content:space-between;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.impact-head .sec-label{margin-bottom:0}
+.impact-note{color:var(--muted);font-size:.86rem}
+.impact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:4px 24px}
+.imp{padding:12px 0 16px}
+.imp b{
+  display:block;font-size:1.95rem;font-weight:800;letter-spacing:-.02em;line-height:1.12;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.imp span{display:block;color:var(--muted);font-size:.86rem;margin-top:5px;line-height:1.45}
+.imp span strong{color:var(--ink-soft);font-weight:650}
+
+/* Technology marquee */
+.marquee{
+  overflow:hidden;margin-top:36px;padding:15px 0;
+  border-top:1px solid rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.06);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);
+}
+.mq-track{display:flex;width:max-content;animation:mqscroll 48s linear infinite}
+.marquee:hover .mq-track{animation-play-state:paused}
+.mq-group{display:flex;align-items:center}
+.mq-item{display:inline-flex;align-items:center;font-size:.93rem;font-weight:600;letter-spacing:.02em;color:var(--ink-soft);white-space:nowrap}
+.mq-dot{width:6px;height:6px;border-radius:50%;background:var(--grad);margin:0 20px;flex:0 0 auto}
+@keyframes mqscroll{to{transform:translateX(-50%)}}
+
+/* Compact skill chips */
+.chip{font-size:.76rem;padding:2px 10px 2px 3px}
+.chip i{min-width:19px;height:19px;font-size:.58rem}
+.chip.plain{padding:2px 10px}
+
+/* Glow follow on cards (variables set by the tilt script) */
+.card,.skill-card{position:relative}
+.card::before,.skill-card::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+  background:radial-gradient(340px circle at var(--mx,50%) var(--my,50%),rgba(56,189,248,.11),transparent 65%);
+  opacity:0;transition:opacity .25s ease;
+}
+.card:hover::before,.skill-card:hover::before{opacity:1}
+
+/* Project filters */
+.filters{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:22px}
+.fbtn{
+  font:inherit;font-size:.88rem;font-weight:600;color:var(--ink-soft);cursor:pointer;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.13);border-radius:999px;padding:8px 18px;
+  transition:color .18s ease,border-color .18s ease,background .18s ease;
+}
+.fbtn:hover{color:#fff;border-color:rgba(56,189,248,.55)}
+.fbtn.active{background:var(--grad);color:#fff;border-color:transparent}
+.card{transition:opacity .18s ease,transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.card.fading{opacity:0;transform:scale(.98)}
+
+/* Project card: impact line + visible problem */
+.impact-line{
+  display:flex;gap:9px;align-items:baseline;line-height:1.5;
+  background:linear-gradient(120deg,rgba(79,140,255,.13),rgba(139,124,255,.09));
+  border:1px solid rgba(79,140,255,.32);border-radius:11px;padding:10px 13px;
+  font-size:.9rem;font-weight:600;color:var(--ink);margin-bottom:12px;
+}
+.il-label{font-size:.68rem;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:var(--cyan);flex:0 0 auto}
+.prob{margin-bottom:12px}
+.prob-label{font-size:.74rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--cyan);margin-bottom:5px}
+.prob p{color:var(--ink-soft);font-size:.93rem;margin-bottom:8px}
+.prob p:last-child{margin-bottom:0}
+.card details .body h4{color:var(--ink);font-size:.96rem;font-weight:650;margin:15px 0 6px}
+.card details .body h4:first-child{margin-top:2px}
+
+/* Experience: impact chip + folded bullets */
+.impact-chip{
+  display:inline-flex;align-items:center;gap:9px;margin-top:13px;
+  background:linear-gradient(120deg,rgba(56,189,248,.14),rgba(139,124,255,.12));
+  border:1px solid rgba(56,189,248,.4);border-radius:999px;padding:6px 15px 6px 12px;
+  font-weight:700;font-size:.92rem;color:#fff;
+}
+.impact-chip span{font-size:.66rem;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:var(--cyan)}
+.job details.more{border-top:1px solid rgba(255,255,255,.07);margin-top:10px}
+.job details.more summary{cursor:pointer;font-weight:650;font-size:.92rem;color:var(--ink);padding:10px 0 2px;list-style:none}
+.job details.more summary::-webkit-details-marker{display:none}
+.job details.more summary::after{content:"+";float:right;color:var(--cyan);font-weight:700}
+.job details.more[open ] summary::after{content:"\2013"}
+.job details.more ul{margin-top:8px}
+
+/* Interactive architecture diagrams */
+.dg .node{cursor:pointer;transition:opacity .2s ease}
+.dg .node rect{transition:stroke-width .15s ease}
+.dg.focus-mode .node{opacity:.38}
+.dg.focus-mode .node.active{opacity:1}
+.dg .node.active rect{stroke:#38BDF8;stroke-width:2.2;filter:drop-shadow(0 0 7px rgba(56,189,248,.7))}
+.dg .node:focus{outline:none}
+.dg .node:focus rect{stroke:#38BDF8;stroke-width:2.2}
+.dg path.lit{stroke:#8B7CFF;stroke-width:2.6}
+.dg polygon.lit{fill:#8B7CFF}
+.dg-cap{min-height:1.4em;color:var(--ink-soft);font-size:.88rem;border-top:1px dashed rgba(255,255,255,.12);padding-top:9px}
+
+@media (prefers-reduced-motion: reduce){
+  .grad-border::after{animation:none}
+  .mq-track{animation:none}
+  .card.fading{transition:none}
+  .dg .node{transition:none}
+}
 </style>
 </head>
 <body>
+<div id="progress" aria-hidden="true"></div>
 
 <header class="site">
   <div class="wrap nav">
@@ -320,17 +440,30 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
           <a class="btn" href="https://github.com/deepthikn91-tech" target="_blank" rel="noopener" aria-label="GitHub profile"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.75.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.63-5.49 1.92.43.37.81 1.1.81 2.23v3.3c0 .32.22.7.83.58A12 12 0 0 0 12 .3z"/></svg>GitHub</a>
         </div>
       </div>
-      <div class="hero-visual reveal" aria-hidden="true">
+      <div class="hero-visual reveal grad-border" aria-hidden="true">
         <canvas id="neural"></canvas>
         <div class="hv-cap">Neural network · retrieval · agents</div>
       </div>
     </div>
-    <div class="stats reveal">
-      <div class="stat"><b>Nearly 5 years</b><span>of AI/ML engineering experience</span></div>
-      <div class="stat"><b>0.72 → 0.86</b><span>ROC-AUC improvement (Medico)</span></div>
-      <div class="stat"><b>8M</b><span>pharmacy records modeled (Medico)</span></div>
-      <div class="stat"><b>+30%</b><span>automated insights gain (CNA Insurance)</span></div>
+  </div>
+
+
+  <!-- IMPACT -->
+  <div class="impact grad-border reveal" id="impact">
+    <div class="impact-head"><span class="sec-label">Impact</span><span class="impact-note">Measured results from production work</span></div>
+    <div class="impact-grid">
+      <div class="imp"><b data-count="0.86" data-dec="2">0.86</b><span><strong>ROC-AUC</strong>, up from 0.72 — patient risk stratification at Medico</span></div>
+      <div class="imp"><b data-count="30" data-prefix="+" data-suffix="%">+30%</b><span><strong>Automated insights</strong> generated by GenAI for claims and underwriting at CNA</span></div>
+      <div class="imp"><b data-count="8" data-suffix="M">8M</b><span><strong>Pharmacy records</strong> modeled on the Medico GenAI analytics platform</span></div>
+      <div class="imp"><b data-count="200" data-suffix="K">200K</b><span><strong>Patient profiles</strong> in scope across Medico healthcare analytics</span></div>
+      <div class="imp"><b data-count="3" data-suffix="M+">3M+</b><span><strong>Policy &amp; claims records</strong> engineered into model-ready data at CNA</span></div>
+      <div class="imp"><b data-count="5" data-prefix="Nearly " data-suffix=" years">Nearly 5 years</b><span><strong>AI/ML engineering experience</strong>, in the field since 2020</span></div>
     </div>
+  </div>
+
+  <!-- TECHNOLOGY MARQUEE -->
+  <div class="marquee reveal" aria-label="Production technologies">
+    <div class="mq-track"><div class="mq-group"><span class="mq-item">Python<i class="mq-dot"></i></span><span class="mq-item">SQL<i class="mq-dot"></i></span><span class="mq-item">LangChain<i class="mq-dot"></i></span><span class="mq-item">LangGraph<i class="mq-dot"></i></span><span class="mq-item">AWS Bedrock<i class="mq-dot"></i></span><span class="mq-item">OpenAI GPT<i class="mq-dot"></i></span><span class="mq-item">Retrieval-Augmented Generation<i class="mq-dot"></i></span><span class="mq-item">FAISS<i class="mq-dot"></i></span><span class="mq-item">Pinecone<i class="mq-dot"></i></span><span class="mq-item">Apache Spark<i class="mq-dot"></i></span><span class="mq-item">Apache Airflow<i class="mq-dot"></i></span><span class="mq-item">Databricks<i class="mq-dot"></i></span><span class="mq-item">Snowflake<i class="mq-dot"></i></span><span class="mq-item">FastAPI<i class="mq-dot"></i></span><span class="mq-item">Docker<i class="mq-dot"></i></span><span class="mq-item">MLflow<i class="mq-dot"></i></span><span class="mq-item">Scikit-learn<i class="mq-dot"></i></span><span class="mq-item">XGBoost<i class="mq-dot"></i></span><span class="mq-item">TensorFlow<i class="mq-dot"></i></span><span class="mq-item">PyTorch<i class="mq-dot"></i></span><span class="mq-item">Hugging Face<i class="mq-dot"></i></span><span class="mq-item">BERT<i class="mq-dot"></i></span><span class="mq-item">LlamaIndex<i class="mq-dot"></i></span><span class="mq-item">CI/CD<i class="mq-dot"></i></span></div><div class="mq-group" aria-hidden="true"><span class="mq-item">Python<i class="mq-dot"></i></span><span class="mq-item">SQL<i class="mq-dot"></i></span><span class="mq-item">LangChain<i class="mq-dot"></i></span><span class="mq-item">LangGraph<i class="mq-dot"></i></span><span class="mq-item">AWS Bedrock<i class="mq-dot"></i></span><span class="mq-item">OpenAI GPT<i class="mq-dot"></i></span><span class="mq-item">Retrieval-Augmented Generation<i class="mq-dot"></i></span><span class="mq-item">FAISS<i class="mq-dot"></i></span><span class="mq-item">Pinecone<i class="mq-dot"></i></span><span class="mq-item">Apache Spark<i class="mq-dot"></i></span><span class="mq-item">Apache Airflow<i class="mq-dot"></i></span><span class="mq-item">Databricks<i class="mq-dot"></i></span><span class="mq-item">Snowflake<i class="mq-dot"></i></span><span class="mq-item">FastAPI<i class="mq-dot"></i></span><span class="mq-item">Docker<i class="mq-dot"></i></span><span class="mq-item">MLflow<i class="mq-dot"></i></span><span class="mq-item">Scikit-learn<i class="mq-dot"></i></span><span class="mq-item">XGBoost<i class="mq-dot"></i></span><span class="mq-item">TensorFlow<i class="mq-dot"></i></span><span class="mq-item">PyTorch<i class="mq-dot"></i></span><span class="mq-item">Hugging Face<i class="mq-dot"></i></span><span class="mq-item">BERT<i class="mq-dot"></i></span><span class="mq-item">LlamaIndex<i class="mq-dot"></i></span><span class="mq-item">CI/CD<i class="mq-dot"></i></span></div></div>
   </div>
 
   <!-- ABOUT -->
@@ -352,8 +485,8 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
       </div>
       <div class="about-copy">
         <h3>Professional Introduction</h3>
-        <p>I am <b>Deepthi K</b>, an AI &amp; ML Engineer with nearly 5 years of professional experience (in the field since 2020) based in Memphis, Tennessee. I build practical machine-learning and generative-AI systems spanning predictive modeling, retrieval-augmented generation, document intelligence, and LLM-powered workflows.</p>
-        <p>Currently I am an <b>AI &amp; ML Engineer at FedEx</b> in Memphis, working on generative AI for logistics operations. Before that I was an AI &amp; ML Engineer at <b>Medico Healthcare Services &amp; Technologies</b> (GenAI pharma analytics), a Machine Learning Engineer at <b>CNA Insurance</b>, and a Data Scientist at <b>iMerit Technology</b>. I hold an MS in Computer Science from the University of Maryland, Baltimore County (UMBC).</p>
+        <p>I am <b>Deepthi K</b>, an AI &amp; ML Engineer with nearly 5 years of professional experience (in the field since 2020), based in Memphis, Tennessee. I build practical machine-learning and generative-AI systems — predictive modeling, retrieval-augmented generation, document intelligence, and LLM-powered workflows.</p>
+        <p>Currently an <b>AI &amp; ML Engineer at FedEx</b> in Memphis, working on generative AI for logistics operations. Before that: AI &amp; ML Engineer at <b>Medico Healthcare Services &amp; Technologies</b> (GenAI pharma analytics), Machine Learning Engineer at <b>CNA Insurance</b>, and Data Scientist at <b>iMerit Technology</b>. I hold an MS in Computer Science from the University of Maryland, Baltimore County (UMBC).</p>
         <h3>Engineering Philosophy</h3>
         <p>AI systems earn trust by being <b>grounded, validated, and measured</b>. Answers should cite the sources they came from; models should pass validation checks before release and stay monitored after it; and results should be reported exactly as measured — including when a simple baseline wins. That discipline runs through everything on this page, from production RAG platforms to a personal ranking lab that publishes its negative results.</p>
         <h3>Technical Strengths</h3>
@@ -459,86 +592,91 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
         <h3>RAG Pipeline</h3>
         <p>Retrieval-augmented generation with grounded, cited answers — the architecture behind the Medico GenAI platform and the RAG Document Q&amp;A project.</p>
         <svg class="dg" viewBox="0 0 640 118" role="img" aria-label="RAG pipeline architecture diagram">
-          <rect x="2" y="26" width="104" height="46" rx="8"/><text x="54" y="46">Documents</text><text x="54" y="63" class="lbl">source files</text>
-          <path class="flow" d="M106 49 H124"/><polygon points="124,44 136,49 124,54" fill="#38BDF8"/>
-          <rect x="138" y="26" width="104" height="46" rx="8"/><text x="190" y="46">Chunking</text><text x="190" y="63" class="lbl">split + clean</text>
-          <path class="flow" d="M242 49 H260"/><polygon points="260,44 272,49 260,54" fill="#38BDF8"/>
-          <rect x="274" y="26" width="104" height="46" rx="8"/><text x="326" y="46">Embeddings</text><text x="326" y="63" class="lbl">vector encoding</text>
-          <path class="flow" d="M378 49 H396"/><polygon points="396,44 408,49 396,54" fill="#38BDF8"/>
-          <rect x="410" y="26" width="104" height="46" rx="8" class="cy"/><text x="462" y="46">Vector Index</text><text x="462" y="63" class="lbl">FAISS · Pinecone</text>
-          <path class="flow" d="M514 49 H532"/><polygon points="532,44 544,49 532,54" fill="#38BDF8"/>
-          <rect x="546" y="26" width="92" height="46" rx="8" class="alt"/><text x="592" y="46">LLM Answer</text><text x="592" y="63" class="lbl">with citations</text>
-          <text x="320" y="102" class="lbl">Query → retrieve top-k passages → ground the prompt → answer with source citations</text>
+          <g class="node" tabindex="0" data-tip="Source files — the operational documents and records that answers must come from." aria-label="Documents: Source files — the operational documents and records that answers must come from."><rect x="2" y="26" width="104" height="46" rx="8"/><text x="54" y="46">Documents</text><text x="54" y="63" class="lbl">source files</text>
+          </g><path class="flow" d="M106 49 H124"/><polygon points="124,44 136,49 124,54" fill="#38BDF8"/>
+          <g class="node" tabindex="0" data-tip="Document ingestion and text chunking for the retrieval layer." aria-label="Chunking: Document ingestion and text chunking for the retrieval layer."><rect x="138" y="26" width="104" height="46" rx="8"/><text x="190" y="46">Chunking</text><text x="190" y="63" class="lbl">split + clean</text>
+          </g><path class="flow" d="M242 49 H260"/><polygon points="260,44 272,49 260,54" fill="#38BDF8"/>
+          <g class="node" tabindex="0" data-tip="Chunks are encoded as vectors, so meaning — not just keywords — can be searched." aria-label="Embeddings: Chunks are encoded as vectors, so meaning — not just keywords — can be searched."><rect x="274" y="26" width="104" height="46" rx="8"/><text x="326" y="46">Embeddings</text><text x="326" y="63" class="lbl">vector encoding</text>
+          </g><path class="flow" d="M378 49 H396"/><polygon points="396,44 408,49 396,54" fill="#38BDF8"/>
+          <g class="node" tabindex="0" data-tip="FAISS and Pinecone indexes store the vectors for fast semantic retrieval." aria-label="Vector Index: FAISS and Pinecone indexes store the vectors for fast semantic retrieval."><rect x="410" y="26" width="104" height="46" rx="8" class="cy"/><text x="462" y="46">Vector Index</text><text x="462" y="63" class="lbl">FAISS · Pinecone</text>
+          </g><path class="flow" d="M514 49 H532"/><polygon points="532,44 544,49 532,54" fill="#38BDF8"/>
+          <g class="node" tabindex="0" data-tip="Answers are generated only from retrieved passages and returned with source citations." aria-label="LLM Answer: Answers are generated only from retrieved passages and returned with source citations."><rect x="546" y="26" width="92" height="46" rx="8" class="alt"/><text x="592" y="46">LLM Answer</text><text x="592" y="63" class="lbl">with citations</text>
+          </g><text x="320" y="102" class="lbl">Query → retrieve top-k passages → ground the prompt → answer with source citations</text>
         </svg>
+        <p class="dg-cap" aria-live="polite">Query → retrieve top-k passages → ground the prompt → answer with source citations.</p>
       </div>
 
       <div class="arch-card">
         <h3>Agentic AI Workflow</h3>
         <p>A LangGraph state graph with a human-in-the-loop approval gate — the safety pattern from the LangGraph Tool-Calling Agent project.</p>
         <svg class="dg" viewBox="0 0 640 118" role="img" aria-label="Agentic AI workflow diagram">
-          <rect x="2" y="26" width="104" height="46" rx="8"/><text x="54" y="46">Planner</text><text x="54" y="63" class="lbl">task → steps</text>
-          <path class="flow" d="M106 49 H124"/><polygon points="124,44 136,49 124,54" fill="#38BDF8"/>
-          <rect x="138" y="26" width="104" height="46" rx="8"/><text x="190" y="46">Executor</text><text x="190" y="63" class="lbl">runs each step</text>
-          <path class="flow" d="M242 49 H260"/><polygon points="260,44 272,49 260,54" fill="#38BDF8"/>
-          <rect x="274" y="26" width="104" height="46" rx="8" class="cy"/><text x="326" y="46">Tools</text><text x="326" y="63" class="lbl">calc · search · SQL</text>
-          <path class="flow" d="M378 49 H396"/><polygon points="396,44 408,49 396,54" fill="#38BDF8"/>
-          <rect x="410" y="26" width="104" height="46" rx="8" class="alt"/><text x="462" y="46">Approval</text><text x="462" y="63" class="lbl">human gate</text>
-          <path class="flow" d="M514 49 H532"/><polygon points="532,44 544,49 532,54" fill="#38BDF8"/>
-          <rect x="546" y="26" width="92" height="46" rx="8"/><text x="592" y="46">Responder</text><text x="592" y="63" class="lbl">final answer</text>
-          <text x="320" y="102" class="lbl">Checkpointed state — a paused run resumes exactly where it stopped; rejected steps never execute</text>
+          <g class="node" tabindex="0" data-tip="The planner decomposes each task into explicit tool steps before anything runs." aria-label="Planner: The planner decomposes each task into explicit tool steps before anything runs."><rect x="2" y="26" width="104" height="46" rx="8"/><text x="54" y="46">Planner</text><text x="54" y="63" class="lbl">task → steps</text>
+          </g><path class="flow" d="M106 49 H124"/><polygon points="124,44 136,49 124,54" fill="#38BDF8"/>
+          <g class="node" tabindex="0" data-tip="The executor runs one step at a time against the shared graph state." aria-label="Executor: The executor runs one step at a time against the shared graph state."><rect x="138" y="26" width="104" height="46" rx="8"/><text x="190" y="46">Executor</text><text x="190" y="63" class="lbl">runs each step</text>
+          </g><path class="flow" d="M242 49 H260"/><polygon points="260,44 272,49 260,54" fill="#38BDF8"/>
+          <g class="node" tabindex="0" data-tip="Calculator, web search, and read-only SQL — model-generated input is validated before it executes." aria-label="Tools: Calculator, web search, and read-only SQL — model-generated input is validated before it executes."><rect x="274" y="26" width="104" height="46" rx="8" class="cy"/><text x="326" y="46">Tools</text><text x="326" y="63" class="lbl">calc · search · SQL</text>
+          </g><path class="flow" d="M378 49 H396"/><polygon points="396,44 408,49 396,54" fill="#38BDF8"/>
+          <g class="node" tabindex="0" data-tip="A human-in-the-loop gate: database steps pause for approval, and rejected steps never execute." aria-label="Approval: A human-in-the-loop gate: database steps pause for approval, and rejected steps never execute."><rect x="410" y="26" width="104" height="46" rx="8" class="alt"/><text x="462" y="46">Approval</text><text x="462" y="63" class="lbl">human gate</text>
+          </g><path class="flow" d="M514 49 H532"/><polygon points="532,44 544,49 532,54" fill="#38BDF8"/>
+          <g class="node" tabindex="0" data-tip="The responder composes the final answer from the completed step results." aria-label="Responder: The responder composes the final answer from the completed step results."><rect x="546" y="26" width="92" height="46" rx="8"/><text x="592" y="46">Responder</text><text x="592" y="63" class="lbl">final answer</text>
+          </g><text x="320" y="102" class="lbl">Checkpointed state — a paused run resumes exactly where it stopped; rejected steps never execute</text>
         </svg>
+        <p class="dg-cap" aria-live="polite">Checkpointed state — a paused run resumes exactly where it stopped; rejected steps never execute.</p>
       </div>
 
       <div class="arch-card">
         <h3>Multi-Agent Orchestration</h3>
         <p>Specialized nodes coordinated over shared state with conditional routing — the LangGraph workflow pattern designed at Medico for pharmacy analytics questions.</p>
         <svg class="dg" viewBox="0 0 640 168" role="img" aria-label="Multi-agent orchestration diagram">
-          <rect x="220" y="10" width="200" height="42" rx="8"/><text x="320" y="30">Orchestrator</text><text x="320" y="46" class="lbl">conditional routing</text>
-          <path class="flow" d="M270 52 V76"/><polygon points="265,76 270,88 275,76" fill="#38BDF8"/>
+          <g class="node" tabindex="0" data-tip="Conditional routing sends each question to the node that should handle it next." aria-label="Orchestrator: Conditional routing sends each question to the node that should handle it next."><rect x="220" y="10" width="200" height="42" rx="8"/><text x="320" y="30">Orchestrator</text><text x="320" y="46" class="lbl">conditional routing</text>
+          </g><path class="flow" d="M270 52 V76"/><polygon points="265,76 270,88 275,76" fill="#38BDF8"/>
           <path class="flow" d="M320 52 V76"/><polygon points="315,76 320,88 325,76" fill="#38BDF8"/>
           <path class="flow" d="M370 52 V76"/><polygon points="365,76 370,88 375,76" fill="#38BDF8"/>
-          <rect x="30" y="90" width="170" height="44" rx="8" class="cy"/><text x="115" y="110">Retrieval Agent</text><text x="115" y="126" class="lbl">semantic search</text>
-          <rect x="235" y="90" width="170" height="44" rx="8"/><text x="320" y="110">Reasoning Agent</text><text x="320" y="126" class="lbl">analysis over context</text>
-          <rect x="440" y="90" width="170" height="44" rx="8" class="alt"/><text x="525" y="110">Response Agent</text><text x="525" y="126" class="lbl">grounded generation</text>
-          <rect x="170" y="146" width="300" height="0" rx="0" style="display:none"/>
+          <g class="node" tabindex="0" data-tip="Semantic search over the indexed records brings the evidence into shared state." aria-label="Retrieval Agent: Semantic search over the indexed records brings the evidence into shared state."><rect x="30" y="90" width="170" height="44" rx="8" class="cy"/><text x="115" y="110">Retrieval Agent</text><text x="115" y="126" class="lbl">semantic search</text>
+          </g><g class="node" tabindex="0" data-tip="Analysis runs over the retrieved context, not over the model’s memory." aria-label="Reasoning Agent: Analysis runs over the retrieved context, not over the model’s memory."><rect x="235" y="90" width="170" height="44" rx="8"/><text x="320" y="110">Reasoning Agent</text><text x="320" y="126" class="lbl">analysis over context</text>
+          </g><g class="node" tabindex="0" data-tip="Grounded generation turns the analysis into an answer with citations." aria-label="Response Agent: Grounded generation turns the analysis into an answer with citations."><rect x="440" y="90" width="170" height="44" rx="8" class="alt"/><text x="525" y="110">Response Agent</text><text x="525" y="126" class="lbl">grounded generation</text>
+          </g><rect x="170" y="146" width="300" height="0" rx="0" style="display:none"/>
           <text x="320" y="158" class="lbl">Shared state across steps — every node reads and writes one graph state</text>
         </svg>
+        <p class="dg-cap" aria-live="polite">Shared state across steps — every node reads and writes one graph state.</p>
       </div>
 
       <div class="arch-card">
         <h3>LLM Application Architecture</h3>
         <p>How a production LLM application is served: API layer, grounded generation, validation before release, and experiment tracking throughout.</p>
         <svg class="dg" viewBox="0 0 640 150" role="img" aria-label="LLM application architecture diagram">
-          <rect x="2" y="22" width="118" height="46" rx="8"/><text x="61" y="42">Client</text><text x="61" y="59" class="lbl">business users</text>
-          <path class="flow" d="M120 45 H150"/><polygon points="150,40 162,45 150,50" fill="#38BDF8"/>
-          <rect x="164" y="22" width="130" height="46" rx="8"/><text x="229" y="42">FastAPI Service</text><text x="229" y="59" class="lbl">REST API layer</text>
-          <path class="flow" d="M294 45 H324"/><polygon points="324,40 336,45 324,50" fill="#38BDF8"/>
-          <rect x="338" y="22" width="140" height="46" rx="8" class="cy"/><text x="408" y="42">Prompt + Context</text><text x="408" y="59" class="lbl">retrieved grounding</text>
-          <path class="flow" d="M478 45 H508"/><polygon points="508,40 520,45 508,50" fill="#38BDF8"/>
-          <rect x="522" y="22" width="116" height="46" rx="8" class="alt"/><text x="580" y="42">LLM</text><text x="580" y="59" class="lbl">Bedrock · GPT</text>
-          <rect x="164" y="96" width="130" height="40" rx="8" class="alt"/><text x="229" y="113">Validation Checks</text><text x="229" y="128" class="lbl">before release</text>
-          <rect x="338" y="96" width="140" height="40" rx="8"/><text x="408" y="113">MLflow Tracking</text><text x="408" y="128" class="lbl">experiments + versions</text>
-          <rect x="522" y="96" width="116" height="40" rx="8" class="cy"/><text x="580" y="113">Docker + CI/CD</text><text x="580" y="128" class="lbl">repeatable releases</text>
-          <text x="61" y="120" class="lbl">Output quality</text>
+          <g class="node" tabindex="0" data-tip="Business users ask questions in natural language." aria-label="Client: Business users ask questions in natural language."><rect x="2" y="22" width="118" height="46" rx="8"/><text x="61" y="42">Client</text><text x="61" y="59" class="lbl">business users</text>
+          </g><path class="flow" d="M120 45 H150"/><polygon points="150,40 162,45 150,50" fill="#38BDF8"/>
+          <g class="node" tabindex="0" data-tip="A FastAPI REST API layer serves the application — the serving pattern used at Medico, CNA, and FedEx." aria-label="FastAPI Service: A FastAPI REST API layer serves the application — the serving pattern used at Medico, CNA, and FedEx."><rect x="164" y="22" width="130" height="46" rx="8"/><text x="229" y="42">FastAPI Service</text><text x="229" y="59" class="lbl">REST API layer</text>
+          </g><path class="flow" d="M294 45 H324"/><polygon points="324,40 336,45 324,50" fill="#38BDF8"/>
+          <g class="node" tabindex="0" data-tip="Retrieved passages ground the prompt, so answers trace back to their sources." aria-label="Prompt + Context: Retrieved passages ground the prompt, so answers trace back to their sources."><rect x="338" y="22" width="140" height="46" rx="8" class="cy"/><text x="408" y="42">Prompt + Context</text><text x="408" y="59" class="lbl">retrieved grounding</text>
+          </g><path class="flow" d="M478 45 H508"/><polygon points="508,40 520,45 508,50" fill="#38BDF8"/>
+          <g class="node" tabindex="0" data-tip="Generation runs on AWS Bedrock or OpenAI GPT models." aria-label="LLM: Generation runs on AWS Bedrock or OpenAI GPT models."><rect x="522" y="22" width="116" height="46" rx="8" class="alt"/><text x="580" y="42">LLM</text><text x="580" y="59" class="lbl">Bedrock · GPT</text>
+          </g><g class="node" tabindex="0" data-tip="Model outputs pass validation checks and evaluation criteria before release." aria-label="Validation Checks: Model outputs pass validation checks and evaluation criteria before release."><rect x="164" y="96" width="130" height="40" rx="8" class="alt"/><text x="229" y="113">Validation Checks</text><text x="229" y="128" class="lbl">before release</text>
+          </g><g class="node" tabindex="0" data-tip="MLflow tracks experiments and model versions across the lifecycle." aria-label="MLflow Tracking: MLflow tracks experiments and model versions across the lifecycle."><rect x="338" y="96" width="140" height="40" rx="8"/><text x="408" y="113">MLflow Tracking</text><text x="408" y="128" class="lbl">experiments + versions</text>
+          </g><g class="node" tabindex="0" data-tip="Containerized services ship through CI/CD for repeatable, traceable releases." aria-label="Docker + CI/CD: Containerized services ship through CI/CD for repeatable, traceable releases."><rect x="522" y="96" width="116" height="40" rx="8" class="cy"/><text x="580" y="113">Docker + CI/CD</text><text x="580" y="128" class="lbl">repeatable releases</text>
+          </g><text x="61" y="120" class="lbl">Output quality</text>
           <text x="61" y="134" class="lbl">reviewed in use</text>
         </svg>
+        <p class="dg-cap" aria-live="polite">Output quality is reviewed in use, after release.</p>
       </div>
 
       <div class="arch-card">
         <h3>Data Engineering Pipeline</h3>
         <p>The data foundation under the models: ingestion and transformation at scale, warehouse modeling, and features for training and reporting.</p>
         <svg class="dg" viewBox="0 0 640 118" role="img" aria-label="Data engineering pipeline diagram">
-          <rect x="2" y="26" width="104" height="46" rx="8"/><text x="54" y="46">Sources</text><text x="54" y="63" class="lbl">records + documents</text>
-          <path class="flow" d="M106 49 H124"/><polygon points="124,44 136,49 124,54" fill="#38BDF8"/>
-          <rect x="138" y="26" width="104" height="46" rx="8"/><text x="190" y="46">Ingestion</text><text x="190" y="63" class="lbl">Spark · Airflow</text>
-          <path class="flow" d="M242 49 H260"/><polygon points="260,44 272,49 260,54" fill="#38BDF8"/>
-          <rect x="274" y="26" width="104" height="46" rx="8"/><text x="326" y="46">Transform</text><text x="326" y="63" class="lbl">ETL / ELT · Databricks</text>
-          <path class="flow" d="M378 49 H396"/><polygon points="396,44 408,49 396,54" fill="#38BDF8"/>
-          <rect x="410" y="26" width="104" height="46" rx="8" class="cy"/><text x="462" y="46">Warehouse</text><text x="462" y="63" class="lbl">Snowflake · S3</text>
-          <path class="flow" d="M514 49 H532"/><polygon points="532,44 544,49 532,54" fill="#38BDF8"/>
-          <rect x="546" y="26" width="92" height="46" rx="8" class="alt"/><text x="592" y="46">Features</text><text x="592" y="63" class="lbl">model-ready data</text>
-          <text x="320" y="102" class="lbl">8M pharmacy records and 3M+ policy and claims records processed through pipelines of this shape</text>
+          <g class="node" tabindex="0" data-tip="Records and documents — 8M pharmacy records and 3M+ policy and claims records at production scale." aria-label="Sources: Records and documents — 8M pharmacy records and 3M+ policy and claims records at production scale."><rect x="2" y="26" width="104" height="46" rx="8"/><text x="54" y="46">Sources</text><text x="54" y="63" class="lbl">records + documents</text>
+          </g><path class="flow" d="M106 49 H124"/><polygon points="124,44 136,49 124,54" fill="#38BDF8"/>
+          <g class="node" tabindex="0" data-tip="Spark and Airflow pipelines ingest the data and schedule the flows." aria-label="Ingestion: Spark and Airflow pipelines ingest the data and schedule the flows."><rect x="138" y="26" width="104" height="46" rx="8"/><text x="190" y="46">Ingestion</text><text x="190" y="63" class="lbl">Spark · Airflow</text>
+          </g><path class="flow" d="M242 49 H260"/><polygon points="260,44 272,49 260,54" fill="#38BDF8"/>
+          <g class="node" tabindex="0" data-tip="ETL/ELT on Databricks cleans and models the data for analytics." aria-label="Transform: ETL/ELT on Databricks cleans and models the data for analytics."><rect x="274" y="26" width="104" height="46" rx="8"/><text x="326" y="46">Transform</text><text x="326" y="63" class="lbl">ETL / ELT · Databricks</text>
+          </g><path class="flow" d="M378 49 H396"/><polygon points="396,44 408,49 396,54" fill="#38BDF8"/>
+          <g class="node" tabindex="0" data-tip="Snowflake and S3 hold the modeled data for reporting and model features." aria-label="Warehouse: Snowflake and S3 hold the modeled data for reporting and model features."><rect x="410" y="26" width="104" height="46" rx="8" class="cy"/><text x="462" y="46">Warehouse</text><text x="462" y="63" class="lbl">Snowflake · S3</text>
+          </g><path class="flow" d="M514 49 H532"/><polygon points="532,44 544,49 532,54" fill="#38BDF8"/>
+          <g class="node" tabindex="0" data-tip="Model-ready features feed training, scoring, and reporting." aria-label="Features: Model-ready features feed training, scoring, and reporting."><rect x="546" y="26" width="92" height="46" rx="8" class="alt"/><text x="592" y="46">Features</text><text x="592" y="63" class="lbl">model-ready data</text>
+          </g><text x="320" y="102" class="lbl">8M pharmacy records and 3M+ policy and claims records processed through pipelines of this shape</text>
         </svg>
+        <p class="dg-cap" aria-live="polite">Pipelines of this shape processed 8M pharmacy records and 3M+ policy and claims records.</p>
       </div>
 
     </div>
@@ -550,24 +688,36 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
     <h2>Featured Projects</h2>
     <p class="sec-sub">Personal portfolio projects, built to demonstrate production-style AI engineering patterns end to end. Each card expands to show the problem, the architecture, the implementation, the challenges, and the measured results. Code for the first six lives in the <a href="https://github.com/deepthikn91-tech/ai-ml-portfolio-projects" target="_blank" rel="noopener">ai-ml-portfolio-projects</a> repository.</p>
 
+    <div class="filters reveal" role="group" aria-label="Filter projects by type">
+      <button class="fbtn active" type="button" data-filter="all">All</button>
+      <button class="fbtn" type="button" data-filter="rag">RAG &amp; LLM Apps</button>
+      <button class="fbtn" type="button" data-filter="agents">Agents</button>
+      <button class="fbtn" type="button" data-filter="ml">ML Systems</button>
+      <button class="fbtn" type="button" data-filter="platforms">Platforms</button>
+    </div>
+
     <div class="proj-grid">
 
       <!-- rag-doc-qa -->
-      <article class="card">
+      <article class="card" data-cat="rag">
         <span class="tag feat">Featured · RAG System</span>
         <h3>RAG Document Q&amp;A</h3>
+        <p class="impact-line"><span class="il-label">Impact</span>Full RAG pipeline with measurable retrieval — offline evaluation scores hit-rate@k separately from answer quality, and every answer ships with source citations.</p>
         <p class="sum">A retrieval-augmented generation service that answers questions over a folder of documents, with answers grounded in retrieved passages and returned with source citations.</p>
         <div class="chips"><span class="chip plain">Python</span><span class="chip plain">LangChain</span><span class="chip plain">FAISS</span><span class="chip plain">RAG</span><span class="chip plain">FastAPI</span></div>
-        <details>
-          <summary>Problem</summary>
+        <div class="prob"><div class="prob-label">Problem</div>
+<p>Asking an LLM questions about a private document set invites confident, ungrounded answers. The requirement here was the opposite: every answer must come from the documents themselves, cite its sources, and keep working — in a degraded but honest mode — when no LLM API key is available.</p>
+        </div>
+        
+        
+        
+        
+        
+        <details class="more">
+          <summary>Deep dive — architecture, implementation, challenges &amp; results</summary>
           <div class="body">
-            <p>Asking an LLM questions about a private document set invites confident, ungrounded answers. The requirement here was the opposite: every answer must come from the documents themselves, cite its sources, and keep working — in a degraded but honest mode — when no LLM API key is available.</p>
-          </div>
-        </details>
-        <details>
-          <summary>Architecture</summary>
-          <div class="body">
-            <svg class="dg" viewBox="0 0 640 118" role="img" aria-label="RAG document Q and A architecture diagram">
+            <h4>Architecture</h4>
+<svg class="dg" viewBox="0 0 640 118" role="img" aria-label="RAG document Q and A architecture diagram">
               <rect x="2" y="26" width="104" height="46" rx="8"/><text x="54" y="46">Documents</text><text x="54" y="63" class="lbl">.txt · .md · .pdf</text>
               <path class="arrow" d="M106 49 H124"/><polygon points="124,44 136,49 124,54" fill="#38BDF8"/>
               <rect x="138" y="26" width="104" height="46" rx="8"/><text x="190" y="46">Ingest</text><text x="190" y="63" class="lbl">chunk 800 / 120</text>
@@ -580,32 +730,20 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
               <text x="320" y="102" class="lbl">FastAPI service: GET /health · POST /ingest · POST /ask — plus an offline evaluation script</text>
             </svg>
             <p>Documents are loaded and split (800 characters, 120 overlap), embedded, and stored in a persisted FAISS index. At query time the top-k chunks are retrieved, assembled as context, and passed to the LLM, which answers with source citations; without an API key the chain falls back to extractive answers from the retrieved text.</p>
-          </div>
-        </details>
-        <details>
-          <summary>Implementation</summary>
-          <div class="body">
-            <ul>
+            <h4>Implementation</h4>
+<ul>
               <li>Modular package: ingestion, an embeddings factory (sentence-transformers locally, or OpenAI), the FAISS vector store, the retrieval-and-answer chain, and the FastAPI app are separate modules with environment-driven settings.</li>
               <li>An offline evaluation script (<b>evaluate.py</b>) measures retrieval hit-rate@k and a mean answer keyword score over a labeled question set, so retrieval quality is measured separately from generation.</li>
               <li>Runs with no API key by default: local embeddings plus the extractive fallback keep the demo fully self-contained.</li>
             </ul>
-          </div>
-        </details>
-        <details>
-          <summary>Challenges &amp; Solutions</summary>
-          <div class="body">
-            <ul>
+            <h4>Challenges &amp; Solutions</h4>
+<ul>
               <li><b>Grounding:</b> answers are generated only from retrieved context and returned with the source files attached, so a reader can verify every claim against the documents.</li>
               <li><b>Two failure modes, one metric each:</b> a wrong answer can mean retrieval missed the evidence or generation ignored it — the evaluation script scores retrieval hit-rate separately from answer quality to tell them apart.</li>
               <li><b>Demo friction:</b> requiring a paid API key would stop most reviewers; the local-embeddings default removes that barrier.</li>
             </ul>
-          </div>
-        </details>
-        <details>
-          <summary>Results &amp; Outcomes</summary>
-          <div class="body">
-            <p>The service runs end to end — ingest, index, ask — through the Colab notebook or GitHub Codespaces, and the evaluation script reports retrieval hit-rate@k and the mean answer keyword score over the sample question set. The sample corpus is a fictional company handbook, so the project makes no production accuracy claims; what it demonstrates is the complete, measurable RAG pipeline.</p>
+            <h4>Results &amp; Outcomes</h4>
+<p>The service runs end to end — ingest, index, ask — through the Colab notebook or GitHub Codespaces, and the evaluation script reports retrieval hit-rate@k and the mean answer keyword score over the sample question set. The sample corpus is a fictional company handbook, so the project makes no production accuracy claims; what it demonstrates is the complete, measurable RAG pipeline.</p>
           </div>
         </details>
         <div class="links">
@@ -615,21 +753,25 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
       </article>
 
       <!-- langgraph-agent -->
-      <article class="card">
+      <article class="card" data-cat="agents">
         <span class="tag feat">Featured · Agentic AI</span>
         <h3>LangGraph Tool-Calling Agent</h3>
+        <p class="impact-line"><span class="il-label">Impact</span>Mixed tasks run end to end: safe steps execute immediately, database queries pause at a human approval checkpoint, and rejected steps never run.</p>
         <p class="sum">A multi-step agent built as a LangGraph state graph — a planner decomposes each task into tool steps, an executor runs them, and a human-in-the-loop approval checkpoint pauses execution before any database query runs.</p>
         <div class="chips"><span class="chip plain">Python</span><span class="chip plain">LangGraph</span><span class="chip plain">Tool Calling</span><span class="chip plain">Human-in-the-Loop</span><span class="chip plain">FastAPI</span></div>
-        <details>
-          <summary>Problem</summary>
+        <div class="prob"><div class="prob-label">Problem</div>
+<p>An agent that can run database queries on its own is a liability: one bad plan can execute before anyone sees it. This project builds the safety pattern explicitly — database steps are gated behind a human approval checkpoint, rejected steps are never executed, and a paused run resumes exactly where it stopped.</p>
+        </div>
+        
+        
+        
+        
+        
+        <details class="more">
+          <summary>Deep dive — architecture, implementation, challenges &amp; results</summary>
           <div class="body">
-            <p>An agent that can run database queries on its own is a liability: one bad plan can execute before anyone sees it. This project builds the safety pattern explicitly — database steps are gated behind a human approval checkpoint, rejected steps are never executed, and a paused run resumes exactly where it stopped.</p>
-          </div>
-        </details>
-        <details>
-          <summary>Architecture</summary>
-          <div class="body">
-            <svg class="dg" viewBox="0 0 640 150" role="img" aria-label="LangGraph agent architecture diagram">
+            <h4>Architecture</h4>
+<svg class="dg" viewBox="0 0 640 150" role="img" aria-label="LangGraph agent architecture diagram">
               <rect x="2" y="22" width="118" height="46" rx="8"/><text x="61" y="42">Planner</text><text x="61" y="59" class="lbl">task → tool steps</text>
               <path class="arrow" d="M120 45 H150"/><polygon points="150,40 162,45 150,50" fill="#38BDF8"/>
               <rect x="164" y="22" width="118" height="46" rx="8"/><text x="223" y="42">Executor</text><text x="223" y="59" class="lbl">runs the current step</text>
@@ -641,32 +783,20 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
               <rect x="120" y="106" width="400" height="34" rx="8"/><text x="320" y="127">Tools: calculator · web search · read-only SQL (approval required)</text>
             </svg>
             <p>Four nodes — <b>planner</b>, <b>executor</b>, <b>approval</b>, <b>responder</b> — share a checkpointed state graph. The executor defers database steps to the approval node, which uses LangGraph <b>interrupt()</b> to surface the pending call; state is checkpointed per thread, so a paused run resumes exactly where it stopped.</p>
-          </div>
-        </details>
-        <details>
-          <summary>Implementation</summary>
-          <div class="body">
-            <ul>
+            <h4>Implementation</h4>
+<ul>
               <li><b>Tools:</b> a calculator that evaluates arithmetic by walking the AST (no <b>eval()</b>), a web-search interface with a clearly labeled offline stub, and a read-only SQL tool that rejects any non-SELECT statement against a sample SQLite database.</li>
               <li><b>Two front ends:</b> a CLI with inline approval prompts, and a FastAPI service (<b>/run</b>, <b>/resume</b>) that returns an awaiting-approval status with the pending step.</li>
               <li><b>Deterministic routing:</b> the planner is rule-based, so the demo runs fully offline and behaves identically on every run.</li>
             </ul>
-          </div>
-        </details>
-        <details>
-          <summary>Challenges &amp; Solutions</summary>
-          <div class="body">
-            <ul>
+            <h4>Challenges &amp; Solutions</h4>
+<ul>
               <li><b>Unsafe tool input:</b> model-generated expressions and queries are injection risks — solved with an AST-whitelisted calculator and a SQL tool that accepts read-only SELECT statements only.</li>
               <li><b>Approval without losing state:</b> checkpointing per thread means approving or rejecting a step hours later resumes the same run, and a rejected step is skipped, never executed.</li>
               <li><b>Honest seams:</b> the web-search tool is an offline stub by design, isolated in one function so a real search API drops in without touching the graph.</li>
             </ul>
-          </div>
-        </details>
-        <details>
-          <summary>Results &amp; Outcomes</summary>
-          <div class="body">
-            <p>The agent runs end to end through both the CLI and the API: a mixed task (arithmetic plus a database question) executes its safe steps immediately, pauses at the approval checkpoint before the query, and completes after approval. The repository includes the seeded sample database and the full run instructions, so the approval flow is reproducible in Colab or Codespaces.</p>
+            <h4>Results &amp; Outcomes</h4>
+<p>The agent runs end to end through both the CLI and the API: a mixed task (arithmetic plus a database question) executes its safe steps immediately, pauses at the approval checkpoint before the query, and completes after approval. The repository includes the seeded sample database and the full run instructions, so the approval flow is reproducible in Colab or Codespaces.</p>
           </div>
         </details>
         <div class="links">
@@ -676,21 +806,25 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
       </article>
 
       <!-- llm-finetuning-eval -->
-      <article class="card">
+      <article class="card" data-cat="rag">
         <span class="tag feat">Featured · LLM Fine-Tuning</span>
         <h3>LLM Fine-Tuning (LoRA/PEFT) + Evaluation</h3>
+        <p class="impact-line"><span class="il-label">Impact</span>A complete fine-tune-and-prove-it loop: a LoRA adapter trained on roughly 0.1% of parameters, scored base-versus-adapted across three metrics and logged to Weights &amp; Biases.</p>
         <p class="sum">Parameter-efficient fine-tuning of a small open language model with LoRA adapters, followed by a structured evaluation harness that scores the base and fine-tuned models side by side.</p>
         <div class="chips"><span class="chip plain">LoRA / PEFT</span><span class="chip plain">Hugging Face</span><span class="chip plain">TRL SFTTrainer</span><span class="chip plain">LLM Evaluation</span><span class="chip plain">Weights &amp; Biases</span><span class="chip plain">Python</span></div>
-        <details>
-          <summary>Problem</summary>
+        <div class="prob"><div class="prob-label">Problem</div>
+<p>Fine-tuning is only half the job — the other half is proving the adapted model actually improved. This project demonstrates the full workflow on a small scale: adapt an open model cheaply with LoRA, then evaluate base versus fine-tuned with defined metrics instead of eyeballing a few outputs.</p>
+        </div>
+        
+        
+        
+        
+        
+        <details class="more">
+          <summary>Deep dive — architecture, implementation, challenges &amp; results</summary>
           <div class="body">
-            <p>Fine-tuning is only half the job — the other half is proving the adapted model actually improved. This project demonstrates the full workflow on a small scale: adapt an open model cheaply with LoRA, then evaluate base versus fine-tuned with defined metrics instead of eyeballing a few outputs.</p>
-          </div>
-        </details>
-        <details>
-          <summary>Architecture</summary>
-          <div class="body">
-            <svg class="dg" viewBox="0 0 640 118" role="img" aria-label="LLM fine-tuning and evaluation architecture diagram">
+            <h4>Architecture</h4>
+<svg class="dg" viewBox="0 0 640 118" role="img" aria-label="LLM fine-tuning and evaluation architecture diagram">
               <rect x="2" y="26" width="118" height="46" rx="8"/><text x="61" y="46">Instruction Data</text><text x="61" y="63" class="lbl">JSONL pairs</text>
               <path class="arrow" d="M120 49 H138"/><polygon points="138,44 150,49 138,54" fill="#38BDF8"/>
               <rect x="152" y="26" width="118" height="46" rx="8"/><text x="211" y="46">LoRA Fine-Tune</text><text x="211" y="63" class="lbl">PEFT + TRL SFT</text>
@@ -703,32 +837,20 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
               <text x="320" y="102" class="lbl">RAGAS-style metrics in plain Python: faithfulness · context precision · answer relevancy</text>
             </svg>
             <p><b>finetune_lora.py</b> trains LoRA adapters on distilgpt2 with the TRL SFTTrainer and saves only the adapter weights. <b>evaluate.py</b> runs a held-out set through both the base model and the adapted model, scores both with RAGAS-style metric functions, and logs the comparison to Weights &amp; Biases under namespaced keys.</p>
-          </div>
-        </details>
-        <details>
-          <summary>Implementation</summary>
-          <div class="body">
-            <ul>
+            <h4>Implementation</h4>
+<ul>
               <li><b>LoRA configuration:</b> rank r = 8, alpha = 16 (effective scale 2), targeting the attention projections — roughly 0.1% of parameters trainable, and the saved adapter is only a few MB.</li>
               <li><b>Evaluation design:</b> faithfulness (are answer claims supported by the retrieved context?), context precision (were the retrieved chunks relevant and well ranked?), and answer relevancy — approximated with content-word overlap so the harness runs offline, with scoring functions swappable for real RAGAS.</li>
               <li><b>Tracking:</b> both models' metrics land in a single Weights &amp; Biases run, so experiments stay comparable instead of living in terminal output.</li>
             </ul>
-          </div>
-        </details>
-        <details>
-          <summary>Challenges &amp; Solutions</summary>
-          <div class="body">
-            <ul>
+            <h4>Challenges &amp; Solutions</h4>
+<ul>
               <li><b>Cost of full fine-tuning:</b> updating every weight needs a full model copy per task; LoRA freezes the base model and learns a low-rank update, so one base model can serve many small adapters.</li>
               <li><b>Overfitting a small dataset:</b> adapter capacity is deliberately kept low (r = 8) — a higher rank fits task behavior faster but memorizes a small instruction set.</li>
               <li><b>Offline evaluation:</b> an LLM-judge harness would need API access; the plain-Python metric approximations keep evaluation reproducible anywhere, including Colab.</li>
             </ul>
-          </div>
-        </details>
-        <details>
-          <summary>Results &amp; Outcomes</summary>
-          <div class="body">
-            <p>The pipeline runs end to end: the training script writes a LoRA adapter, and the evaluation harness prints a base-versus-fine-tuned comparison table across the three metrics and logs it to Weights &amp; Biases. The model (distilgpt2) and dataset are intentionally small teaching-scale choices, so the project claims a correct, reproducible workflow — not benchmark results.</p>
+            <h4>Results &amp; Outcomes</h4>
+<p>The pipeline runs end to end: the training script writes a LoRA adapter, and the evaluation harness prints a base-versus-fine-tuned comparison table across the three metrics and logs it to Weights &amp; Biases. The model (distilgpt2) and dataset are intentionally small teaching-scale choices, so the project claims a correct, reproducible workflow — not benchmark results.</p>
           </div>
         </details>
         <div class="links">
@@ -738,21 +860,25 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
       </article>
 
       <!-- kafka-streaming-ml -->
-      <article class="card">
+      <article class="card" data-cat="ml">
         <span class="tag feat">Featured · Streaming ML</span>
         <h3>Kafka Streaming ML Inference Pipeline</h3>
+        <p class="impact-line"><span class="il-label">Impact</span>At-least-once streaming inference that never silently drops an event, with PSI drift monitoring (stable below 0.1, investigate above 0.25) watching the live score distribution.</p>
         <p class="sum">A real-time inference pipeline: transaction events stream through Apache Kafka, a consumer group scores each event with a scikit-learn model, and a monitoring layer watches the live stream for drift.</p>
         <div class="chips"><span class="chip plain">Apache Kafka</span><span class="chip plain">Streaming Inference</span><span class="chip plain">Scikit-learn</span><span class="chip plain">Drift Detection (PSI)</span><span class="chip plain">Docker</span><span class="chip plain">Python</span></div>
-        <details>
-          <summary>Problem</summary>
+        <div class="prob"><div class="prob-label">Problem</div>
+<p>Scoring events through direct API calls couples the model service's uptime to every event: when the service is down, events are lost. This project puts a Kafka broker between production and inference — buffering bursts, replaying history, and letting independent consumer groups read the same stream — and adds the monitoring a live model needs, because accuracy alone is a lagging indicator when labels arrive late.</p>
+        </div>
+        
+        
+        
+        
+        
+        <details class="more">
+          <summary>Deep dive — architecture, implementation, challenges &amp; results</summary>
           <div class="body">
-            <p>Scoring events through direct API calls couples the model service's uptime to every event: when the service is down, events are lost. This project puts a Kafka broker between production and inference — buffering bursts, replaying history, and letting independent consumer groups read the same stream — and adds the monitoring a live model needs, because accuracy alone is a lagging indicator when labels arrive late.</p>
-          </div>
-        </details>
-        <details>
-          <summary>Architecture</summary>
-          <div class="body">
-            <svg class="dg" viewBox="0 0 640 150" role="img" aria-label="Kafka streaming ML architecture diagram">
+            <h4>Architecture</h4>
+<svg class="dg" viewBox="0 0 640 150" role="img" aria-label="Kafka streaming ML architecture diagram">
               <rect x="2" y="22" width="118" height="46" rx="8"/><text x="61" y="42">Producer</text><text x="61" y="59" class="lbl">JSON events, acks=all</text>
               <path class="arrow" d="M120 45 H150"/><polygon points="150,40 162,45 150,50" fill="#38BDF8"/>
               <rect x="164" y="22" width="130" height="46" rx="8"/><text x="229" y="42">Kafka Topic</text><text x="229" y="59" class="lbl">&quot;transactions&quot;</text>
@@ -765,33 +891,21 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
               <text x="120" y="120" class="lbl">Broker runs locally via docker-compose · offsets committed only after a successful write</text>
             </svg>
             <p>A producer publishes synthetic transactions to the <b>transactions</b> topic. A consumer group scores each event with a RandomForest model trained offline on historical data and appends predictions to a sink. A monitoring module tracks the Population Stability Index (PSI) on the score distribution plus rolling accuracy and positive rate.</p>
-          </div>
-        </details>
-        <details>
-          <summary>Implementation</summary>
-          <div class="body">
-            <ul>
+            <h4>Implementation</h4>
+<ul>
               <li><b>Data:</b> 500 synthetic transactions with a learnable risk pattern (amount, hour, distance from home, merchant code; binary label).</li>
               <li><b>Delivery semantics:</b> auto-commit is disabled; offsets are committed manually only after the prediction is written — at-least-once processing, with writes keyed by event_id so duplicates are detectable.</li>
               <li><b>Ordering and scale:</b> events are keyed by event_id, so one transaction's events stay ordered in a single partition; scaling out means adding consumer instances up to the partition count.</li>
               <li><b>Offline training, online serving:</b> the model trains in batch and is loaded by the consumer for per-event scoring, with identical feature code paths to avoid training-serving skew.</li>
             </ul>
-          </div>
-        </details>
-        <details>
-          <summary>Challenges &amp; Solutions</summary>
-          <div class="body">
-            <ul>
+            <h4>Challenges &amp; Solutions</h4>
+<ul>
               <li><b>Event loss versus duplication:</b> committing before the write risks losing events; committing after risks reprocessing them. The pipeline chooses at-least-once — a crash can reprocess an event but never silently drop one.</li>
               <li><b>Labels arrive late:</b> accuracy cannot warn about drift in real time, so the monitor also tracks prediction drift with PSI between the reference score distribution and the live window.</li>
               <li><b>Local reproducibility:</b> the whole stack — broker included — starts with one docker-compose command, so the pipeline runs identically on any machine.</li>
             </ul>
-          </div>
-        </details>
-        <details>
-          <summary>Results &amp; Outcomes</summary>
-          <div class="body">
-            <p>The pipeline runs end to end locally: generate the data, start the broker, publish the stream, and watch the consumer score events into the sink while the monitor reports rolling metrics. Drift is reported against the project's PSI bands — below 0.1 stable, 0.1–0.25 a moderate shift, above 0.25 significant drift and the trigger to investigate data changes and schedule retraining.</p>
+            <h4>Results &amp; Outcomes</h4>
+<p>The pipeline runs end to end locally: generate the data, start the broker, publish the stream, and watch the consumer score events into the sink while the monitor reports rolling metrics. Drift is reported against the project's PSI bands — below 0.1 stable, 0.1–0.25 a moderate shift, above 0.25 significant drift and the trigger to investigate data changes and schedule retraining.</p>
           </div>
         </details>
         <div class="links">
@@ -801,21 +915,25 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
       </article>
 
       <!-- MediMind -->
-      <article class="card">
+      <article class="card" data-cat="platforms">
         <span class="tag feat">Featured · Platform Build</span>
         <h3>MediMind AI Platform</h3>
+        <p class="impact-line"><span class="il-label">Impact</span>30 screens across five roles in one codebase, live on Vercel — a unified patient record with a citation-backed AI copilot and attestation-gated documentation.</p>
         <p class="sum">A clinical intelligence platform frontend: one unified patient record, an AI copilot that cites every answer, and documentation that drafts itself — implemented as a 30-screen design system in a single Next.js codebase.</p>
         <div class="chips"><span class="chip plain">Next.js 15</span><span class="chip plain">React 19</span><span class="chip plain">TypeScript</span><span class="chip plain">Tailwind CSS</span><span class="chip plain">shadcn/ui</span><span class="chip plain">Zustand</span><span class="chip plain">TanStack Query</span><span class="chip plain">Recharts</span></div>
-        <details>
-          <summary>Problem</summary>
+        <div class="prob"><div class="prob-label">Problem</div>
+<p>Hospital work scatters patient context across disconnected screens, and clinical AI tools often answer without showing their sources. MediMind prototypes the alternative: a unified patient record, a copilot whose answers are citation-backed, and AI-drafted documentation with an attestation-gated signing workflow — across every role that touches the chart.</p>
+        </div>
+        
+        
+        
+        
+        
+        <details class="more">
+          <summary>Deep dive — architecture, implementation, challenges &amp; results</summary>
           <div class="body">
-            <p>Hospital work scatters patient context across disconnected screens, and clinical AI tools often answer without showing their sources. MediMind prototypes the alternative: a unified patient record, a copilot whose answers are citation-backed, and AI-drafted documentation with an attestation-gated signing workflow — across every role that touches the chart.</p>
-          </div>
-        </details>
-        <details>
-          <summary>Architecture</summary>
-          <div class="body">
-            <svg class="dg" viewBox="0 0 640 118" role="img" aria-label="MediMind AI platform architecture diagram">
+            <h4>Architecture</h4>
+<svg class="dg" viewBox="0 0 640 118" role="img" aria-label="MediMind AI platform architecture diagram">
               <rect x="2" y="26" width="118" height="46" rx="8"/><text x="61" y="46">Five Roles</text><text x="61" y="63" class="lbl">physician → patient</text>
               <path class="arrow" d="M120 49 H150"/><polygon points="150,44 162,49 150,54" fill="#38BDF8"/>
               <rect x="164" y="26" width="130" height="46" rx="8"/><text x="229" y="46">App Shell</text><text x="229" y="63" class="lbl">sidebar · topbar · ⌘K</text>
@@ -826,33 +944,21 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
               <text x="320" y="102" class="lbl">Next.js App Router — one design system across clinician, admin, manager, and patient experiences</text>
             </svg>
             <p>Next.js 15 (App Router) with role-aware routing groups for the clinician/admin shell, the authentication flows, and a separate patient portal. Shared components (status badges, KPI cards, empty and error states) keep 30 screens consistent, with Zustand for client state and TanStack Query for server state.</p>
-          </div>
-        </details>
-        <details>
-          <summary>Implementation</summary>
-          <div class="body">
-            <ul>
+            <h4>Implementation</h4>
+<ul>
               <li><b>Clinical dashboards</b> for doctor and nurse shifts, with real-time KPIs, critical-result alerts, and an AI morning briefing.</li>
               <li><b>Patient 360:</b> a unified chart with a docked AI Clinical Copilot, medical timeline, labs, medications, imaging, and notes.</li>
               <li><b>SOAP note editor</b> with AI-drafted documentation, version history, and an attestation-gated sign workflow.</li>
               <li><b>Plus:</b> analytics and reporting, an administration console (users, roles and permissions, audit log), a manager console, authentication flows including MFA and account states, and a patient-facing portal.</li>
             </ul>
-          </div>
-        </details>
-        <details>
-          <summary>Challenges &amp; Solutions</summary>
-          <div class="body">
-            <ul>
+            <h4>Challenges &amp; Solutions</h4>
+<ul>
               <li><b>Consistency at 30 screens:</b> a single design system with shared layout and state components keeps every role's experience coherent instead of drifting screen by screen.</li>
               <li><b>Resilient UX:</b> loading skeletons, empty states, error boundaries, and offline handling are built in throughout, so the interface degrades gracefully instead of breaking.</li>
               <li><b>Honest scope:</b> this is a frontend implementation running entirely on mock and synthetic data — a portfolio demonstration, not a certified medical system — and the repository says so plainly.</li>
             </ul>
-          </div>
-        </details>
-        <details>
-          <summary>Results &amp; Outcomes</summary>
-          <div class="body">
-            <p>The build delivers <b>30 screens across five roles</b> (Physician, Nurse, Admin, Manager, Patient) in one codebase, and it is deployed as a live demo on Vercel — sign in with any email and the demo password from the repository README. No clinical or usage metrics are claimed; the outcome is the working, explorable product.</p>
+            <h4>Results &amp; Outcomes</h4>
+<p>The build delivers <b>30 screens across five roles</b> (Physician, Nurse, Admin, Manager, Patient) in one codebase, and it is deployed as a live demo on Vercel — sign in with any email and the demo password from the repository README. No clinical or usage metrics are claimed; the outcome is the working, explorable product.</p>
           </div>
         </details>
         <div class="links">
@@ -862,21 +968,25 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
       </article>
 
       <!-- recsys-ranking-lab -->
-      <article class="card">
+      <article class="card" data-cat="ml">
         <span class="tag">Personal Project · In Progress — Day 14 of 30</span>
         <h3>Recommendation System — Ranking Lab</h3>
+        <p class="impact-line"><span class="il-label">Impact</span>131 tests passing · catalog coverage lifted from 0.1000 to 0.8500 · popularity baseline P@10 0.1033 still unbeaten — reported honestly.</p>
         <p class="sum">A recommendation system built from scratch in Python, with one commit per day over 30 days: synthetic data with known ground-truth preferences, collaborative filtering, and a full ranking evaluation suite.</p>
         <div class="chips"><span class="chip plain">Python</span><span class="chip plain">NumPy</span><span class="chip plain">Pandas</span><span class="chip plain">Collaborative Filtering</span><span class="chip plain">Learning-to-Rank</span><span class="chip plain">Unit Testing</span></div>
-        <details>
-          <summary>Problem</summary>
+        <div class="prob"><div class="prob-label">Problem</div>
+<p>Most recommender demos train on a downloaded dataset where nobody knows the true preferences, so it is impossible to tell whether a model is genuinely good. This project generates synthetic interactions from a known latent preference model instead, so every modeling choice — baselines, content-based filtering, collaborative filtering — is measurable against held-out data with a proper ranking metric suite.</p>
+        </div>
+        
+        
+        
+        
+        
+        <details class="more">
+          <summary>Deep dive — architecture, implementation, challenges &amp; results</summary>
           <div class="body">
-            <p>Most recommender demos train on a downloaded dataset where nobody knows the true preferences, so it is impossible to tell whether a model is genuinely good. This project generates synthetic interactions from a known latent preference model instead, so every modeling choice — baselines, content-based filtering, collaborative filtering — is measurable against held-out data with a proper ranking metric suite.</p>
-          </div>
-        </details>
-        <details>
-          <summary>Architecture</summary>
-          <div class="body">
-            <svg class="dg" viewBox="0 0 640 118" role="img" aria-label="Recsys ranking lab architecture diagram">
+            <h4>Architecture</h4>
+<svg class="dg" viewBox="0 0 640 118" role="img" aria-label="Recsys ranking lab architecture diagram">
               <rect x="2" y="26" width="140" height="46" rx="8"/><text x="72" y="46">Synthetic Data</text><text x="72" y="63" class="lbl">known ground truth</text>
               <path class="arrow" d="M142 49 H172"/><polygon points="172,44 184,49 172,54" fill="#38BDF8"/>
               <rect x="186" y="26" width="140" height="46" rx="8"/><text x="256" y="46">Models</text><text x="256" y="63" class="lbl">baselines · content · kNN</text>
@@ -887,32 +997,20 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
               <text x="320" y="102" class="lbl">One shared fit / score / recommend interface — every model is interchangeable behind the ranking stage · 131 tests</text>
             </svg>
             <p>A synthetic generator (<b>data.py</b>) produces users with Dirichlet preference vectors over 12 topics and items with Zipf-distributed popularity. All models share one interface — <b>fit / score / recommend</b> — behind a common comparison harness and evaluation suite (Precision@K, Recall@K, NDCG@K, MAP, coverage).</p>
-          </div>
-        </details>
-        <details>
-          <summary>Implementation</summary>
-          <div class="body">
-            <ul>
+            <h4>Implementation</h4>
+<ul>
               <li><b>Week 1:</b> data generator and split health checks; popularity, random, and most-recent baselines; a content-based recommender on item topic vectors; a cold-start wrapper that blends content with a popularity fallback; one shared run configuration for every script.</li>
               <li><b>Week 2:</b> user-based and item-based kNN collaborative filtering; similarity variants (cosine, Pearson, adjusted cosine); a neighborhood-size sweep; rating prediction (RMSE/MAE) alongside ranking; similarity shrinkage for sparse users; a code-generated Week 2 summary table whose rows are pinned to the daily snapshots by tests.</li>
               <li><b>Testing:</b> 131 unit tests, including a docstring guard that fails the suite when a public symbol is undocumented.</li>
             </ul>
-          </div>
-        </details>
-        <details>
-          <summary>Challenges &amp; Solutions</summary>
-          <div class="body">
-            <ul>
+            <h4>Challenges &amp; Solutions</h4>
+<ul>
               <li><b>The first personalized model lost to the popularity baseline.</b> An oracle probe — scoring with the generator's true preference vectors, which no fitted model can access — showed the ceiling itself was low: held-out interactions are sampled with a popularity bias that topic vectors carry no information about. The shortfall was in the signal, not the estimator, which redirected the work toward collaborative filtering and blending instead of better profile estimation.</li>
               <li><b>Plain item cosine collapsed to the random floor</b> (P@10 0.0357). Mean-centering fixed it: adjusted cosine reached 0.0687, ahead of Pearson at 0.0403.</li>
               <li><b>Large neighborhoods looked better for the wrong reason.</b> User-kNN precision rose with neighborhood size, but coverage collapsed toward the popularity list's — the gain was de-personalization, not better neighbors. Tracking coverage next to precision on every run made the trade-off visible.</li>
             </ul>
-          </div>
-        </details>
-        <details>
-          <summary>Results &amp; Outcomes</summary>
-          <div class="body">
-            <p>Measured on the shared split (default seed, K = 10), and reported as measured:</p>
+            <h4>Results &amp; Outcomes</h4>
+<p>Measured on the shared split (default seed, K = 10), and reported as measured:</p>
             <ul>
               <li><b>Popularity is still the model to beat:</b> P@10 <b>0.1033</b> — no Week 2 configuration beats it yet.</li>
               <li><b>Closest challenger:</b> user-kNN at k = 80 reaches P@10 <b>0.1020</b>, but its catalog coverage falls to <b>0.1750</b> (from 0.9150 at k = 1), so it is nearly the popularity list itself.</li>
@@ -928,21 +1026,25 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
       </article>
 
       <!-- mcp-k8s-platform -->
-      <article class="card">
+      <article class="card" data-cat="platforms">
         <span class="tag">Personal Project</span>
         <h3>MCP Server + Model Service Platform</h3>
+        <p class="impact-line"><span class="il-label">Impact</span>One MCP server whose tools any compliant host can discover and call — injection-safe by design (AST-whitelisted calculator, parameterized SQL), with CI building the Docker image on every push.</p>
         <p class="sum">A Model Context Protocol server exposing tools to LLM applications, paired with a FastAPI model service and Streamlit UI — packaged in Docker, deployed with Kubernetes manifests, and covered by GitHub Actions CI.</p>
         <div class="chips"><span class="chip plain">MCP (Model Context Protocol)</span><span class="chip plain">FastAPI</span><span class="chip plain">Streamlit</span><span class="chip plain">Docker</span><span class="chip plain">Kubernetes Manifests</span><span class="chip plain">GitHub Actions</span></div>
-        <details>
-          <summary>Problem</summary>
+        <div class="prob"><div class="prob-label">Problem</div>
+<p>Before MCP, every LLM application wired its tools ad hoc, so the same tool had to be rebuilt for every client. This project demonstrates the standard pattern — one MCP server whose tools any compliant host can discover and call — together with the deployment and CI scaffolding a model service needs around it.</p>
+        </div>
+        
+        
+        
+        
+        
+        <details class="more">
+          <summary>Deep dive — architecture, implementation, challenges &amp; results</summary>
           <div class="body">
-            <p>Before MCP, every LLM application wired its tools ad hoc, so the same tool had to be rebuilt for every client. This project demonstrates the standard pattern — one MCP server whose tools any compliant host can discover and call — together with the deployment and CI scaffolding a model service needs around it.</p>
-          </div>
-        </details>
-        <details>
-          <summary>Architecture</summary>
-          <div class="body">
-            <svg class="dg" viewBox="0 0 640 168" role="img" aria-label="MCP platform architecture diagram">
+            <h4>Architecture</h4>
+<svg class="dg" viewBox="0 0 640 168" role="img" aria-label="MCP platform architecture diagram">
               <rect x="2" y="18" width="130" height="44" rx="8"/><text x="67" y="38">MCP Host</text><text x="67" y="55" class="lbl">LLM application</text>
               <path class="arrow" d="M132 40 H170"/><polygon points="170,35 182,40 170,45" fill="#38BDF8"/>
               <rect x="184" y="18" width="150" height="44" rx="8"/><text x="259" y="38">MCP Server</text><text x="259" y="55" class="lbl">FastMCP · stdio</text>
@@ -955,32 +1057,20 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
               <rect x="386" y="86" width="252" height="44" rx="8" class="alt"/><text x="512" y="106">Docker + Kubernetes</text><text x="512" y="123" class="lbl">2 replicas · probes · ConfigMap · CI on every push</text>
             </svg>
             <p>The MCP server (official Python SDK, FastMCP) exposes three tools over stdio. The FastAPI service acts as an MCP client for its search endpoint and serves predictions; a Streamlit UI sits on top. The service ships as a Docker image, with Kubernetes manifests (Deployment, Service, ConfigMap) and a GitHub Actions pipeline that lints, byte-compiles, and builds the image on every push.</p>
-          </div>
-        </details>
-        <details>
-          <summary>Implementation</summary>
-          <div class="body">
-            <ul>
+            <h4>Implementation</h4>
+<ul>
               <li><b>Tools return JSON strings</b> so the calling model can parse results; inputs are typed Python functions that become discoverable, schema-described tools.</li>
               <li><b>Deployment shape:</b> 2 replicas with CPU/memory requests and limits, a liveness probe (restart a wedged pod) and a readiness probe (keep unready pods out of the Service endpoints); configuration lives in a ConfigMap, not the image, so the same image promotes across environments.</li>
               <li><b>Exposure discipline:</b> the Service is ClusterIP — internal by default; external exposure (Ingress/LoadBalancer) is a separate, deliberate step.</li>
             </ul>
-          </div>
-        </details>
-        <details>
-          <summary>Challenges &amp; Solutions</summary>
-          <div class="body">
-            <ul>
+            <h4>Challenges &amp; Solutions</h4>
+<ul>
               <li><b>Model-generated input is an injection risk:</b> the calculator parses an AST and whitelists operators instead of calling eval() on model-produced text, and the SQLite lookup uses parameterized queries.</li>
               <li><b>Broken images reaching deployment:</b> CI builds the Docker image on every push and pull request, so a broken build is caught before it can be deployed.</li>
               <li><b>Config drift:</b> keeping configuration in a ConfigMap separates it from the image, so environments differ by configuration, not by rebuilds.</li>
             </ul>
-          </div>
-        </details>
-        <details>
-          <summary>Results &amp; Outcomes</summary>
-          <div class="body">
-            <p>All three pieces run locally from the repository's instructions: the MCP server on stdio, the FastAPI service, and the Streamlit UI, with the Docker image building under CI on every change. The Kubernetes manifests are complete and validated as written (Deployment, Service, ConfigMap, health probes); applying them to a local cluster is a documented run step. Kubernetes itself is in my Currently Learning list — this project is where I am building that familiarity.</p>
+            <h4>Results &amp; Outcomes</h4>
+<p>All three pieces run locally from the repository's instructions: the MCP server on stdio, the FastAPI service, and the Streamlit UI, with the Docker image building under CI on every change. The Kubernetes manifests are complete and validated as written (Deployment, Service, ConfigMap, health probes); applying them to a local cluster is a documented run step. Kubernetes itself is in my Currently Learning list — this project is where I am building that familiarity.</p>
           </div>
         </details>
         <div class="links">
@@ -990,21 +1080,25 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
       </article>
 
       <!-- Beacon -->
-      <article class="card">
+      <article class="card" data-cat="platforms">
         <span class="tag">Personal Project · Platform Build</span>
         <h3>Beacon Tax AI Platform</h3>
+        <p class="impact-line"><span class="il-label">Impact</span>Nine screens and three role experiences in one dependency-free static app — including field-by-field review that traces every AI-extracted field back to its source document.</p>
         <p class="sum">A clickable, front-end-only prototype of an AI tax-preparation platform: nine screens, three roles, a command palette, an &quot;Ask Beacon&quot; copilot, and a return-review flow that traces every field back to its source document.</p>
         <div class="chips"><span class="chip plain">HTML5</span><span class="chip plain">CSS3</span><span class="chip plain">Vanilla JavaScript (ES Modules)</span><span class="chip plain">No Build Step</span><span class="chip plain">Mock Data</span></div>
-        <details>
-          <summary>Problem</summary>
+        <div class="prob"><div class="prob-label">Problem</div>
+<p>Tax preparation is a multi-role workflow — preparers, reviewers, and clients all touch the same return — and AI extraction is only trustworthy when a reviewer can trace each extracted field back to the source document it came from. Beacon prototypes that whole experience, including the trace-to-source review, before any backend exists.</p>
+        </div>
+        
+        
+        
+        
+        
+        <details class="more">
+          <summary>Deep dive — architecture, implementation, challenges &amp; results</summary>
           <div class="body">
-            <p>Tax preparation is a multi-role workflow — preparers, reviewers, and clients all touch the same return — and AI extraction is only trustworthy when a reviewer can trace each extracted field back to the source document it came from. Beacon prototypes that whole experience, including the trace-to-source review, before any backend exists.</p>
-          </div>
-        </details>
-        <details>
-          <summary>Architecture</summary>
-          <div class="body">
-            <svg class="dg" viewBox="0 0 640 118" role="img" aria-label="Beacon tax AI platform architecture diagram">
+            <h4>Architecture</h4>
+<svg class="dg" viewBox="0 0 640 118" role="img" aria-label="Beacon tax AI platform architecture diagram">
               <rect x="2" y="26" width="118" height="46" rx="8"/><text x="61" y="46">Nine Screens</text><text x="61" y="63" class="lbl">three role views</text>
               <path class="arrow" d="M120 49 H150"/><polygon points="150,44 162,49 150,54" fill="#38BDF8"/>
               <rect x="164" y="26" width="130" height="46" rx="8"/><text x="229" y="46">Render Loop</text><text x="229" y="63" class="lbl">app.js · event delegation</text>
@@ -1015,31 +1109,19 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
               <text x="320" y="102" class="lbl">Dependency-free static app — plain ES modules over HTTP, no framework and no bundler</text>
             </svg>
             <p>A single store holds one state object; a <b>deriveViewModel()</b> step computes everything the views need (filtered lists, computed labels, colors), and the app re-renders into the page on every state change — similar in spirit to a React render, without the framework. All interaction is delegated through two listeners that dispatch on data-action attributes.</p>
-          </div>
-        </details>
-        <details>
-          <summary>Implementation</summary>
-          <div class="body">
-            <ul>
+            <h4>Implementation</h4>
+<ul>
               <li><b>Screens:</b> priority and work queues, the field-by-field return review with source-document tracing and AI explanations, a searchable document library, threaded messages, a five-stage status board, and the client home, questionnaire, and status views.</li>
               <li><b>Overlays:</b> a command palette, an activity feed, the Ask Beacon copilot, a bulk-action bar, and toasts.</li>
               <li><b>Data:</b> mock JSON stands in for returns, documents, AI extraction results, and users — there is no backend of any kind, by design.</li>
             </ul>
-          </div>
-        </details>
-        <details>
-          <summary>Challenges &amp; Solutions</summary>
-          <div class="body">
-            <ul>
+            <h4>Challenges &amp; Solutions</h4>
+<ul>
               <li><b>Full re-renders lose typing:</b> re-rendering the whole app on each state change would drop keystrokes and scroll position. The render loop captures the focused input's ID and cursor position — and the main region's scroll position — before rendering and restores both afterward, so typing in search or an inline edit survives every update.</li>
               <li><b>Honesty in a prototype:</b> an in-app &quot;What's real vs. simulated&quot; panel states plainly what is genuinely wired up and what is simulated, so a reviewer is never misled.</li>
             </ul>
-          </div>
-        </details>
-        <details>
-          <summary>Results &amp; Outcomes</summary>
-          <div class="body">
-            <p>The prototype delivers <b>nine screens and three role experiences</b> (Preparer, Reviewer, Client) as one dependency-free static app that runs from any static file server. It makes no backend or AI-accuracy claims; the outcome is a complete, clickable product flow, including the review experience that makes AI extraction auditable.</p>
+            <h4>Results &amp; Outcomes</h4>
+<p>The prototype delivers <b>nine screens and three role experiences</b> (Preparer, Reviewer, Client) as one dependency-free static app that runs from any static file server. It makes no backend or AI-accuracy claims; the outcome is a complete, clickable product flow, including the review experience that makes AI extraction auditable.</p>
           </div>
         </details>
         <div class="links">
@@ -1062,16 +1144,22 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
         <h3>AI &amp; ML Engineer · <span class="org">FedEx</span> · Memphis, TN</h3>
         <span class="when">Nov 2026 — Present</span>
       </div>
+      <div class="impact-chip"><span>Impact</span>GenAI for logistics operations — RAG initiative</div>
       <div class="proj">Project: Generative AI for Logistics Operations</div>
       <p class="proj-sub">Early-stage AI initiative applying large language models to logistics operations, focused on making operational information easier to search, summarize, and act on.</p>
       <ul>
         <li>Contributing to a Generative AI initiative applying large language models (LLMs) and retrieval-augmented generation (RAG) to logistics operations, building on production LLM experience with LangChain, LangGraph, and AWS Bedrock.</li>
         <li>Designing the retrieval layer for operational knowledge: document ingestion, text chunking, embedding generation, vector indexing, and grounded response generation with source citations.</li>
+      </ul>
+      <details class="more">
+        <summary>Show more</summary>
+      <ul>
         <li>Developing Python machine learning pipelines and FastAPI services for operational data, with MLflow experiment tracking and CI/CD-based delivery.</li>
         <li>Building validation checks and evaluation criteria for model outputs before release, with ongoing review of output quality in use.</li>
         <li>Partnering with operations stakeholders to scope AI use cases, define success measures, and iterate on early prototypes from their feedback.</li>
       </ul>
-      <div class="tech"><div class="tlabel">Technologies</div>
+            </details>
+<div class="tech"><div class="tlabel">Technologies</div>
         <div class="chips"><span class="chip plain">Python</span><span class="chip plain">LangChain</span><span class="chip plain">LangGraph</span><span class="chip plain">AWS Bedrock</span><span class="chip plain">RAG</span><span class="chip plain">FastAPI</span><span class="chip plain">MLflow</span><span class="chip plain">CI/CD</span></div>
       </div>
     </div>
@@ -1081,11 +1169,16 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
         <h3>AI &amp; ML Engineer · <span class="org">Medico Healthcare Services &amp; Technologies</span></h3>
         <span class="when">Aug 2024 — Nov 2026</span>
       </div>
+      <div class="impact-chip"><span>Impact</span>ROC-AUC 0.72 → 0.86</div>
       <div class="proj">Project: GenAI Pharmaceutical Analytics Platform</div>
       <p class="proj-sub">Built GenAI pharma analytics: a retrieval-augmented generation platform over about 8M pharmacy records and 200K patient profiles, used by pharmacy and business teams.</p>
       <ul>
         <li>Owned the platform end to end: designed the data ingestion layer, retrieval architecture, model layer, and API serving layer.</li>
         <li>Built ingestion and transformation pipelines with Python, SQL, Apache Spark, Apache Airflow, and Databricks (ETL/ELT) on AWS (S3, EC2, Lambda).</li>
+      </ul>
+      <details class="more">
+        <summary>Show more</summary>
+      <ul>
         <li>Implemented the complete RAG architecture: document ingestion and cleaning, text chunking, embedding generation, FAISS vector indexing, semantic retrieval, prompt construction with retrieved context, and grounded LLM response generation, using Hugging Face Transformers, BERT, and LangChain.</li>
         <li>Designed LangGraph workflows for agentic use cases, with defined nodes for retrieval, reasoning, and response generation, shared state across steps, and conditional routing.</li>
         <li>Developed LLM application components on AWS Bedrock and modeled analytics data in Snowflake for reporting and model features.</li>
@@ -1097,7 +1190,8 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
         <li>Improved ROC-AUC from 0.72 to 0.86 through feature engineering, model selection, and hyperparameter tuning, with cross-validation and held-out validation before production use.</li>
         <li>Handled class imbalance through sampling and threshold tuning, monitored precision and recall trade-offs, and explained model drivers with SHAP for clinical and business reviewers.</li>
       </ul>
-      <div class="tech"><div class="tlabel">Technologies</div>
+            </details>
+<div class="tech"><div class="tlabel">Technologies</div>
         <div class="chips"><span class="chip plain">Python</span><span class="chip plain">SQL</span><span class="chip plain">Apache Spark</span><span class="chip plain">Apache Airflow</span><span class="chip plain">Databricks</span><span class="chip plain">AWS</span><span class="chip plain">LangChain</span><span class="chip plain">LangGraph</span><span class="chip plain">AWS Bedrock</span><span class="chip plain">Snowflake</span><span class="chip plain">FAISS</span><span class="chip plain">FastAPI</span><span class="chip plain">Docker</span><span class="chip plain">MLflow</span><span class="chip plain">Scikit-learn</span><span class="chip plain">XGBoost</span><span class="chip plain">TensorFlow</span><span class="chip plain">SHAP</span></div>
       </div>
     </div>
@@ -1107,15 +1201,21 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
         <h3>Machine Learning Engineer · <span class="org">CNA Insurance</span> · Chicago, IL</h3>
         <span class="when">Oct 2023 — Jul 2024</span>
       </div>
+      <div class="impact-chip"><span>Impact</span>+30% automated insights</div>
       <div class="proj">Project: GenAI Claims and Underwriting Insights</div>
       <ul>
         <li>Built GenAI applications using OpenAI GPT models, RAG pipelines, and LangChain that automated insight generation for claims and underwriting workflows, improving automated insights generation by 30%.</li>
         <li>Engineered the data foundation on GCP with Python and SQL, transforming 3M+ policy and claims records into structured, model-ready datasets for pricing, coverage, and payment analysis.</li>
+      </ul>
+      <details class="more">
+        <summary>Show more</summary>
+      <ul>
         <li>Built agentic LLM workflows with LangGraph on top of LangChain, structuring multi-step retrieval and reasoning for claims and underwriting insight generation.</li>
         <li>Deployed the services to production with FastAPI and REST APIs on Azure, with Docker and CI/CD for reliable, traceable releases.</li>
         <li>Built Power BI and Tableau dashboards and executive presentations that turned model output into decision-ready reporting for business users.</li>
       </ul>
-      <div class="tech"><div class="tlabel">Technologies</div>
+            </details>
+<div class="tech"><div class="tlabel">Technologies</div>
         <div class="chips"><span class="chip plain">Python</span><span class="chip plain">SQL</span><span class="chip plain">GCP</span><span class="chip plain">OpenAI GPT</span><span class="chip plain">RAG</span><span class="chip plain">LangChain</span><span class="chip plain">LangGraph</span><span class="chip plain">FastAPI</span><span class="chip plain">Microsoft Azure</span><span class="chip plain">Docker</span><span class="chip plain">CI/CD</span><span class="chip plain">Power BI</span><span class="chip plain">Tableau</span></div>
       </div>
     </div>
@@ -1125,13 +1225,19 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
         <h3>Data Scientist · <span class="org">iMerit Technology</span> · Kolkata, India</h3>
         <span class="when">Nov 2020 — Jul 2022</span>
       </div>
+      <div class="impact-chip"><span>Impact</span>CV/NLP training-data quality at scale</div>
       <div class="proj">Project: ML Training Data and Model Evaluation for Computer Vision and NLP</div>
       <ul>
         <li>Prepared and processed large-scale structured and unstructured datasets with Python, Pandas, and SQL, producing high-quality training data for computer vision and NLP models.</li>
         <li>Performed annotation quality validation and exploratory data analysis (EDA) on image, text, and audio datasets, ensuring labeling consistency across training sets.</li>
+      </ul>
+      <details class="more">
+        <summary>Show more</summary>
+      <ul>
         <li>Evaluated model predictions using precision, recall, and F1-score, and analyzed prediction errors to identify dataset and labeling issues.</li>
       </ul>
-      <div class="tech"><div class="tlabel">Technologies</div>
+            </details>
+<div class="tech"><div class="tlabel">Technologies</div>
         <div class="chips"><span class="chip plain">Python</span><span class="chip plain">Pandas</span><span class="chip plain">SQL</span></div>
       </div>
     </div>
@@ -1308,6 +1414,142 @@ footer.site{margin-top:70px;border-top:1px solid rgba(255,255,255,.07);backgroun
   } else { start(); }
   var rt;
   window.addEventListener('resize', function(){ clearTimeout(rt); rt = setTimeout(function(){ resize(); draw(); }, 180); });
+})();
+</script>
+
+<script>
+(function(){
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Scroll progress bar */
+  var bar = document.getElementById('progress');
+  if (bar) {
+    var ticking = false;
+    function upd(){
+      var h = document.documentElement;
+      var max = h.scrollHeight - h.clientHeight;
+      bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+      ticking = false;
+    }
+    window.addEventListener('scroll', function(){
+      if (!ticking) { ticking = true; requestAnimationFrame(upd); }
+    }, { passive: true });
+    upd();
+  }
+
+  /* Animated impact counters (count once, on scroll into view) */
+  var counters = document.querySelectorAll('.imp b[data-count]');
+  function finalText(el){
+    var v = parseFloat(el.getAttribute('data-count'));
+    var d = parseInt(el.getAttribute('data-dec') || '0', 10);
+    return (el.getAttribute('data-prefix') || '') + v.toFixed(d) + (el.getAttribute('data-suffix') || '');
+  }
+  function render(el, v){
+    var d = parseInt(el.getAttribute('data-dec') || '0', 10);
+    el.textContent = (el.getAttribute('data-prefix') || '') + v.toFixed(d) + (el.getAttribute('data-suffix') || '');
+  }
+  if (reduced || !('IntersectionObserver' in window)) {
+    counters.forEach(function(el){ el.textContent = finalText(el); });
+  } else {
+    var cio = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (!e.isIntersecting) return;
+        var el = e.target;
+        cio.unobserve(el);
+        var target = parseFloat(el.getAttribute('data-count'));
+        var t0 = null;
+        function frame(ts){
+          if (!t0) t0 = ts;
+          var p = Math.min(1, (ts - t0) / 1300);
+          var ease = 1 - Math.pow(1 - p, 3);
+          render(el, target * ease);
+          if (p < 1) requestAnimationFrame(frame);
+          else el.textContent = finalText(el);
+        }
+        requestAnimationFrame(frame);
+      });
+    }, { threshold: 0.4 });
+    counters.forEach(function(el){ cio.observe(el); });
+  }
+
+  /* Project filter tabs */
+  var fbtns = document.querySelectorAll('.fbtn');
+  var cards = document.querySelectorAll('.proj-grid .card');
+  fbtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      fbtns.forEach(function(b){ b.classList.toggle('active', b === btn); });
+      var f = btn.getAttribute('data-filter');
+      cards.forEach(function(c){
+        var show = (f === 'all' || c.getAttribute('data-cat') === f);
+        if (show) {
+          c.style.display = '';
+          requestAnimationFrame(function(){
+            requestAnimationFrame(function(){ c.classList.remove('fading'); });
+          });
+        } else {
+          c.classList.add('fading');
+          setTimeout(function(){ if (c.classList.contains('fading')) c.style.display = 'none'; }, 190);
+        }
+      });
+    });
+  });
+
+  /* Interactive architecture diagrams: hover / focus / tap a stage */
+  document.querySelectorAll('.arch-card').forEach(function(card){
+    var svg = card.querySelector('svg.dg');
+    if (!svg) return;
+    var cap = card.querySelector('.dg-cap');
+    var def = cap ? cap.textContent : '';
+    function lit(g, dir){
+      var out = [], s = g[dir];
+      while (s && s.tagName !== 'g' && out.length < 4) {
+        if (s.tagName === 'path' || s.tagName === 'polygon') out.push(s);
+        s = s[dir];
+      }
+      return out;
+    }
+    function activate(g){
+      svg.classList.add('focus-mode');
+      svg.querySelectorAll('.node').forEach(function(n){ n.classList.toggle('active', n === g); });
+      svg.querySelectorAll('.lit').forEach(function(p){ p.classList.remove('lit'); });
+      lit(g, 'previousElementSibling').concat(lit(g, 'nextElementSibling')).forEach(function(p){ p.classList.add('lit'); });
+      if (cap) cap.textContent = g.getAttribute('data-tip') || def;
+    }
+    function deactivate(){
+      svg.classList.remove('focus-mode');
+      svg.querySelectorAll('.node.active').forEach(function(n){ n.classList.remove('active'); });
+      svg.querySelectorAll('.lit').forEach(function(p){ p.classList.remove('lit'); });
+      if (cap) cap.textContent = def;
+    }
+    svg.querySelectorAll('.node').forEach(function(g){
+      g.addEventListener('mouseenter', function(){ activate(g); });
+      g.addEventListener('focus', function(){ activate(g); });
+      g.addEventListener('click', function(){ activate(g); });
+    });
+    svg.addEventListener('mouseleave', deactivate);
+    svg.addEventListener('focusout', function(e){ if (!svg.contains(e.relatedTarget)) deactivate(); });
+  });
+
+  /* Subtle 3D tilt + glow follow on project and skill cards */
+  var fine = window.matchMedia('(pointer: fine)').matches;
+  if (fine && !reduced) {
+    document.querySelectorAll('.card, .skill-card').forEach(function(el){
+      el.addEventListener('pointermove', function(ev){
+        var r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        var px = (ev.clientX - r.left) / r.width;
+        var py = (ev.clientY - r.top) / r.height;
+        el.style.setProperty('--mx', (px * 100) + '%');
+        el.style.setProperty('--my', (py * 100) + '%');
+        el.style.transition = 'transform .08s ease-out';
+        el.style.transform = 'perspective(950px) rotateX(' + ((0.5 - py) * 3.4).toFixed(2) + 'deg) rotateY(' + ((px - 0.5) * 3.4).toFixed(2) + 'deg) translateY(-3px)';
+      });
+      el.addEventListener('pointerleave', function(){
+        el.style.transition = 'transform .35s ease';
+        el.style.transform = '';
+      });
+    });
+  }
 })();
 </script>
 </body>
