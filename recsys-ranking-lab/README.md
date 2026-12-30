@@ -39,6 +39,7 @@ tests/        data validation tests for the generator and split (Day 2)
               + shrinkage / sparse-user tests (Day 13)
               + week-2 summary tests pinning every daily row (Day 14)
               + SVD factorization tests (Day 15)
+              + SVD sweep + interpretability tests (Day 16)
 models.py     BaseRecommender interface + popularity baseline (Day 1)
               + random and most-recent baselines (Day 3)
               + content-based recommender on item topic vectors (Day 4)
@@ -83,6 +84,10 @@ week2_summary.py  Week 2 intermediate results table - every CF
 compare_svd.py  SVD factorization vs popularity and the best
               Week 2 rows on the same harness, plus the share of
               centred-matrix energy the kept factors retain (Day 15)
+sweep_svd.py  latent factor count sweep (1-100) with retained
+              energy per count, plus factor interpretability:
+              each item factor's correlation with item popularity
+              and with every true item topic (Day 16)
 compare_cold_start.py  warmth simulation (keep 0/1/3/5 interactions
               for sampled users): popularity vs raw content vs the
               Day 5 blended wrapper (Day 5)
@@ -112,11 +117,12 @@ python rating_prediction.py       # Day 12: RMSE/MAE alongside ranking
 python shrinkage.py               # Day 13: shrinkage sweep + sparse users
 python week2_summary.py           # Day 14: Week 2 intermediate results table
 python compare_svd.py             # Day 15: SVD factorization vs best Week 2 rows
+python sweep_svd.py               # Day 16: factor-count sweep + interpretability
 python compare_baselines.py --users 100 --items 80 --seed 7 --k 5
                                   # Day 6: any script takes --users/
                                   # --items/--topics/--interactions-per-user/
                                   # --seed/--split-seed/--test-fraction/--k
-python -m unittest discover -s tests -v   # Day 2-15: validation + model tests
+python -m unittest discover -s tests -v   # Day 2-16: validation + model tests
 ```
 
 ## Baseline snapshot (Day 3, default seed, K = 10)
@@ -504,6 +510,55 @@ sweeps the factor count properly, with interpretability notes;
 that sweep, not today's default, is the verdict on factorization
 for this generator.
 
+## SVD sweep + interpretability snapshot (Day 16, default seed, K = 10)
+
+| model | factors | energy | P@10 | R@10 | Hit@10 | Cov@10 |
+|---|---|---|---|---|---|---|
+| popularity | - | - | 0.1033 | 0.1722 | 0.7233 | 0.1000 |
+| svd | 1 | 0.2300 | 0.1033 | 0.1722 | 0.7267 | 0.1000 |
+| svd | 2 | 0.2965 | 0.0943 | 0.1572 | 0.6800 | 0.1300 |
+| svd | 5 | 0.3979 | 0.0727 | 0.1211 | 0.5433 | 0.3150 |
+| svd | 10 | 0.4752 | 0.0603 | 0.1006 | 0.5067 | 0.7300 |
+| svd | 20 | 0.5622 | 0.0417 | 0.0694 | 0.3633 | 0.8750 |
+| svd | 50 | 0.7403 | 0.0343 | 0.0572 | 0.2833 | 0.9550 |
+| svd | 100 | 0.9059 | 0.0270 | 0.0450 | 0.2467 | 0.9550 |
+
+Factor interpretability (item factors, 5-factor fit):
+
+| factor | sing. value | energy share | popularity corr | best topic | topic corr |
+|---|---|---|---|---|---|
+| 0 | 33.67 | 0.2300 | 0.8698 | 6 | -0.1212 |
+| 1 | 18.12 | 0.0666 | 0.1596 | 4 | 0.1647 |
+| 2 | 14.57 | 0.0430 | 0.1131 | 3 | 0.1660 |
+| 3 | 12.49 | 0.0316 | 0.1042 | 0 | 0.1215 |
+| 4 | 11.48 | 0.0267 | -0.0552 | 9 | 0.1534 |
+
+Day 16 is the verdict Day 15 promised, and it is decisive in an
+unexpected direction: precision falls *monotonically* as factors
+are added, while retained energy rises monotonically (0.2300 at
+1 factor to 0.9059 at 100). Reconstruction fidelity and ranking
+quality are opposite goods on this generator - every extra factor
+fits the centred train matrix (its noise and its zero-imputed
+missing entries) more faithfully and ranks held-out items worse,
+widening coverage (0.1000 to 0.9550) as it dilutes the one signal
+that predicts held-out interactions. The best SVD is a single
+factor, and the interpretability table says what that factor is:
+item factor 0 correlates 0.8698 with item interaction counts and
+its top-10 items are *exactly* popularity's top-10, so the
+1-factor model ties popularity (P@10 0.1033, coverage 0.1000)
+because it has, in effect, rediscovered popularity - it does not
+beat it, and no factor count does. The topic columns close the
+other interpretability hope: no early factor aligns with any
+single true topic (best correlations 0.12-0.17, against the
+generator's 12 topics the model never saw), so the latent factors
+are topic *mixtures* plus a popularity axis, not recovered topics
+- naming them after topics would be storytelling, and the
+correlations are reported instead. Practical consequence for
+Week 3: factorization's contribution here is not a stronger
+standalone ranker but a compact, coverage-widening signal -
+exactly the kind of component Day 17's blending stage exists to
+combine with popularity rather than compete against it.
+
 ## Dataset snapshot (Day 2, default seed)
 
 300 users x 200 items, 9,000 interactions, density 0.1500. Ratings skew
@@ -547,7 +602,7 @@ exactly 20% per user with zero overlapping user-item pairs.
 
 ### Week 3 (Dec 29 - Jan 4): Matrix factorization + ranking
 - [x] Day 15: SVD matrix factorization (numpy truncated SVD)
-- Day 16: Latent factor count sweep; factor interpretability notes
+- [x] Day 16: Latent factor count sweep; factor interpretability notes
 - Day 17: Score blending across models (linear learning-to-rank stage)
 - Day 18: Blend weight tuning on a validation split
 - Day 19: MMR diversification re-ranking
@@ -662,6 +717,21 @@ exactly 20% per user with zero overlapping user-item pairs.
   sequence is measure the default, then sweep the knob that
   matters (Day 16) - not declare the class better because it is
   more sophisticated.
+- Why "more latent factors" is not "a better model": Day 16's
+  sweep is monotone in both directions at once - retained energy
+  rises 0.2300 to 0.9059 from 1 to 100 factors while Precision@10
+  falls 0.1033 to 0.0270. Truncation is the regularizer: the
+  extra factors are fitting train noise and zero-imputed missing
+  entries, and the energy column is what proves the trade is
+  happening rather than merely asserting "overfitting".
+- Why latent factors do not get topic names: factor 0 correlates
+  0.8698 with item popularity (and its top-10 *is* popularity's
+  top-10), while every early factor's best correlation with any
+  of the generator's 12 true topics is only 0.12-0.17. The
+  factors are mixtures plus a popularity axis; a factor named
+  after its top items would claim a meaning the correlations
+  refute. Interpretability starts with measuring what a factor
+  tracks, not with labelling it.
 - Why cleanup gets its own day, with a guard test: docstrings written
   in Week 1 are cheap because the design decisions are still fresh;
   written in Week 4 they would be archaeology. Day 7's
