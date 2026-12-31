@@ -40,6 +40,8 @@ tests/        data validation tests for the generator and split (Day 2)
               + week-2 summary tests pinning every daily row (Day 14)
               + SVD factorization tests (Day 15)
               + SVD sweep + interpretability tests (Day 16)
+              + blending tests: normalisation, weight validation,
+                single-component equivalence, pinned presets (Day 17)
 models.py     BaseRecommender interface + popularity baseline (Day 1)
               + random and most-recent baselines (Day 3)
               + content-based recommender on item topic vectors (Day 4)
@@ -88,10 +90,16 @@ sweep_svd.py  latent factor count sweep (1-100) with retained
               energy per count, plus factor interpretability:
               each item factor's correlation with item popularity
               and with every true item topic (Day 16)
+ranking.py    linear score blending (learning-to-rank stage):
+              per-user min-max normalisation, validated weights
+              normalised to sum 1, BlendedRecommender over any
+              component set (Day 17)
+compare_blending.py  fixed preset blends (equal, popularity-
+              heavy, personalized-only - pre-stated, not tuned)
+              vs their components on the same harness (Day 17)
 compare_cold_start.py  warmth simulation (keep 0/1/3/5 interactions
               for sampled users): popularity vs raw content vs the
               Day 5 blended wrapper (Day 5)
-ranking.py    score blending + MMR diversification (Week 3)
 evaluate.py   Precision@K, Recall@K, NDCG@K, MAP, coverage (Week 4)
 main.py       end-to-end run printing the model comparison table (Week 4)
 ```
@@ -118,11 +126,12 @@ python shrinkage.py               # Day 13: shrinkage sweep + sparse users
 python week2_summary.py           # Day 14: Week 2 intermediate results table
 python compare_svd.py             # Day 15: SVD factorization vs best Week 2 rows
 python sweep_svd.py               # Day 16: factor-count sweep + interpretability
+python compare_blending.py        # Day 17: fixed preset score blends vs components
 python compare_baselines.py --users 100 --items 80 --seed 7 --k 5
                                   # Day 6: any script takes --users/
                                   # --items/--topics/--interactions-per-user/
                                   # --seed/--split-seed/--test-fraction/--k
-python -m unittest discover -s tests -v   # Day 2-16: validation + model tests
+python -m unittest discover -s tests -v   # Day 2-17: validation + model tests
 ```
 
 ## Baseline snapshot (Day 3, default seed, K = 10)
@@ -559,6 +568,48 @@ standalone ranker but a compact, coverage-widening signal -
 exactly the kind of component Day 17's blending stage exists to
 combine with popularity rather than compete against it.
 
+## Blending snapshot (Day 17, default seed, K = 10)
+
+Components are each family's best known configuration (user-kNN
+k = 20, beta = 10; item-kNN adjusted cosine k = 5, beta = 5; SVD
+at 1 factor). Blend weights below are fixed presets stated in
+advance - equal, popularity-heavy, personalized-only - **not**
+tuned; Day 18 tunes weights on a validation split.
+
+| model | P@10 | R@10 | Hit@10 | Cov@10 |
+|---|---|---|---|---|
+| popularity | 0.1033 | 0.1722 | 0.7233 | 0.1000 |
+| user_knn | 0.0983 | 0.1639 | 0.6900 | 0.5050 |
+| item_adj | 0.0893 | 0.1489 | 0.6300 | 0.7200 |
+| svd1 | 0.1033 | 0.1722 | 0.7267 | 0.1000 |
+| blend_pop_user (50/50) | 0.1007 | 0.1678 | 0.7167 | 0.1250 |
+| blend_pop_item (50/50) | 0.1030 | 0.1717 | 0.7200 | 0.1550 |
+| blend_pop_svd (50/50) | 0.1037 | 0.1728 | 0.7200 | 0.1000 |
+| blend_personal_only (user+item) | 0.0987 | 0.1644 | 0.7100 | 0.4650 |
+| blend_equal_all (25 each) | 0.1017 | 0.1694 | 0.7133 | 0.1400 |
+| blend_pop_heavy (60/20/10/10) | 0.1020 | 0.1700 | 0.7167 | 0.1100 |
+
+Day 17's verdict is a near-tie with a hollow winner, reported as
+measured. The only preset above popularity is pop+svd at 0.1037 -
+exactly one extra hit in 3,000 slots (a margin of 1/3000), at
+identical coverage (0.1000) - and Day 16 already showed the
+1-factor SVD *is* popularity rediscovered (factor 0 correlates
+0.8698 with item counts, its top-10 is popularity's top-10), so
+that blend wins by counting the same signal twice, not by adding
+a new one. Every preset carrying a genuinely personalized
+component at a non-trivial weight lands at or below popularity
+(0.1007-0.1030), while widening coverage modestly (0.1100-0.1550
+for the popularity-containing blends). The one real blending
+gain is inside the personalized family: user+item with no
+popularity at all reaches 0.0987, above *both* of its ingredients
+(0.0983 and 0.0893), at coverage 0.4650 - two weak, different
+personalized signals do help each other, just not enough to
+clear a bar set by the generator's popularity bias. Whether a
+*tuned* weight vector does better is a different question, and
+it is only answerable honestly on a validation split - that is
+Day 18, and no preset here was selected by searching this test
+split.
+
 ## Dataset snapshot (Day 2, default seed)
 
 300 users x 200 items, 9,000 interactions, density 0.1500. Ratings skew
@@ -603,7 +654,7 @@ exactly 20% per user with zero overlapping user-item pairs.
 ### Week 3 (Dec 29 - Jan 4): Matrix factorization + ranking
 - [x] Day 15: SVD matrix factorization (numpy truncated SVD)
 - [x] Day 16: Latent factor count sweep; factor interpretability notes
-- Day 17: Score blending across models (linear learning-to-rank stage)
+- [x] Day 17: Score blending across models (linear learning-to-rank stage)
 - Day 18: Blend weight tuning on a validation split
 - Day 19: MMR diversification re-ranking
 - Day 20: Popularity-bias and long-tail analysis of the blended ranker
@@ -732,6 +783,23 @@ exactly 20% per user with zero overlapping user-item pairs.
   after its top items would claim a meaning the correlations
   refute. Interpretability starts with measuring what a factor
   tracks, not with labelling it.
+- Why normalisation comes before blending, not after: the
+  components' scores live on incomparable scales (popularity is a
+  smoothed log-count, kNN scores are 1-5 ratings, content scores
+  are topic dot products under 1), so a raw weighted sum would be
+  decided by whichever model uses the largest numbers, not by
+  the weights. Day 17 min-max normalises each model's scores per
+  user to [0, 1] first - only then does "weight 0.5" mean what it
+  says for every component.
+- Why fixed presets come before tuning: Day 17's six blends were
+  written down before they were run, so their table can be read
+  at face value. The one preset above popularity (pop+svd,
+  0.1037) is exactly one hit in 3,000 slots and blends popularity
+  with the component Day 16 showed is popularity rediscovered -
+  calling that a blending win would be storytelling. Searching
+  weights against the same test split would manufacture a bigger
+  version of the same illusion, which is why Day 18 tunes on a
+  validation split carved from train instead.
 - Why cleanup gets its own day, with a guard test: docstrings written
   in Week 1 are cheap because the design decisions are still fresh;
   written in Week 4 they would be archaeology. Day 7's
