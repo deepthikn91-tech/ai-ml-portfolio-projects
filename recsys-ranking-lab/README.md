@@ -42,6 +42,9 @@ tests/        data validation tests for the generator and split (Day 2)
               + SVD sweep + interpretability tests (Day 16)
               + blending tests: normalisation, weight validation,
                 single-component equivalence, pinned presets (Day 17)
+              + tuning tests: validation-split partition, simplex
+                grid, tensor-vs-harness equivalence, pinned winner
+                and pinned test rows (Day 18)
 models.py     BaseRecommender interface + popularity baseline (Day 1)
               + random and most-recent baselines (Day 3)
               + content-based recommender on item topic vectors (Day 4)
@@ -97,6 +100,12 @@ ranking.py    linear score blending (learning-to-rank stage):
 compare_blending.py  fixed preset blends (equal, popularity-
               heavy, personalized-only - pre-stated, not tuned)
               vs their components on the same harness (Day 17)
+tune_blending.py  blend weight tuning on a validation split
+              carved from train (per-user 75/25, own seed): components
+              fitted once, per-user normalised scores cached as a
+              tensor, 35-vector simplex grid (step 0.25) scored from
+              the tensor, winner refitted on full train and measured
+              once on the test split (Day 18)
 compare_cold_start.py  warmth simulation (keep 0/1/3/5 interactions
               for sampled users): popularity vs raw content vs the
               Day 5 blended wrapper (Day 5)
@@ -127,11 +136,12 @@ python week2_summary.py           # Day 14: Week 2 intermediate results table
 python compare_svd.py             # Day 15: SVD factorization vs best Week 2 rows
 python sweep_svd.py               # Day 16: factor-count sweep + interpretability
 python compare_blending.py        # Day 17: fixed preset score blends vs components
+python tune_blending.py           # Day 18: tune blend weights on validation, test once
 python compare_baselines.py --users 100 --items 80 --seed 7 --k 5
                                   # Day 6: any script takes --users/
                                   # --items/--topics/--interactions-per-user/
                                   # --seed/--split-seed/--test-fraction/--k
-python -m unittest discover -s tests -v   # Day 2-17: validation + model tests
+python -m unittest discover -s tests -v   # Day 2-18: validation + model tests
 ```
 
 ## Baseline snapshot (Day 3, default seed, K = 10)
@@ -610,6 +620,53 @@ it is only answerable honestly on a validation split - that is
 Day 18, and no preset here was selected by searching this test
 split.
 
+## Tuning snapshot (Day 18, default seed, K = 10)
+
+Day 18 tunes the blend weights the honest way: a validation split
+carved from train (per-user 75/25, its own seed), components
+fitted once on the fit frame, a 35-vector simplex grid (step
+0.25) scored from cached normalised scores, and the winner
+refitted on the full train frame and measured **once** on the
+test split.
+
+Validation top 5 (of 35):
+
+| popularity | user_knn | item_adj | svd1 | Val P@10 | Val Cov@10 |
+|---|---|---|---|---|---|
+| 0.25 | 0.50 | 0.00 | 0.25 | 0.0920 | 0.1400 |
+| 0.00 | 0.00 | 0.00 | 1.00 | 0.0917 | 0.1450 |
+| 0.50 | 0.25 | 0.25 | 0.00 | 0.0917 | 0.1250 |
+| 0.50 | 0.50 | 0.00 | 0.00 | 0.0917 | 0.1200 |
+| 0.00 | 0.50 | 0.00 | 0.50 | 0.0913 | 0.2950 |
+
+One-shot test measurement (all rows refitted on full train):
+
+| model | P@10 | R@10 | Hit@10 | Cov@10 |
+|---|---|---|---|---|
+| popularity | 0.1033 | 0.1722 | 0.7233 | 0.1000 |
+| blend_pop_svd (Day 17 preset) | 0.1037 | 0.1728 | 0.7200 | 0.1000 |
+| blend_equal_all (Day 17 preset) | 0.1017 | 0.1694 | 0.7133 | 0.1400 |
+| blend_tuned (0.25/0.50/0.00/0.25) | 0.0997 | 0.1661 | 0.7167 | 0.1300 |
+
+Day 18's verdict is that honest tuning does not rescue the blend
+either - and the validation table itself says why. The winner
+(0.0920) leads a field whose top five rows span just 0.0007 -
+about two hits in 3,000 validation slots - so the "best" weight
+vector was never statistically separated from its runners-up,
+including the pure-SVD corner. Selecting the argmax of a
+clustered field picks up selection noise along with signal, and
+on the test split the tuned vector lands at 0.0997, below both
+popularity and the Day 17 preset it outscored on validation.
+This is the result the validation discipline exists to produce:
+had the weights been searched on the test split directly, a
+vector at or above 0.1037 would very likely have been "found"
+and reported as a tuning win. Tuning moved the weights a long
+way (popularity 0.25, user-kNN 0.50, item-kNN zeroed out) and
+the test number moved the wrong way - on this generator there
+is no blend of these components, tuned or preset, that beats
+popularity by more than the one-hit margin Day 17 already
+discounted.
+
 ## Dataset snapshot (Day 2, default seed)
 
 300 users x 200 items, 9,000 interactions, density 0.1500. Ratings skew
@@ -655,7 +712,7 @@ exactly 20% per user with zero overlapping user-item pairs.
 - [x] Day 15: SVD matrix factorization (numpy truncated SVD)
 - [x] Day 16: Latent factor count sweep; factor interpretability notes
 - [x] Day 17: Score blending across models (linear learning-to-rank stage)
-- Day 18: Blend weight tuning on a validation split
+- [x] Day 18: Blend weight tuning on a validation split
 - Day 19: MMR diversification re-ranking
 - Day 20: Popularity-bias and long-tail analysis of the blended ranker
 - Day 21: Week 3 cleanup and intermediate results table
@@ -800,6 +857,14 @@ exactly 20% per user with zero overlapping user-item pairs.
   weights against the same test split would manufacture a bigger
   version of the same illusion, which is why Day 18 tunes on a
   validation split carved from train instead.
+- Why a validation win can still be selection noise: Day 18's
+  grid winner led its validation field by about two hits in
+  3,000 slots (top five within 0.0007), and on the one-shot test
+  measurement it scored 0.0997 - below popularity (0.1033) and
+  below the preset it had beaten on validation. A validation
+  split makes tuning *honest*, not *reliable*: when the field is
+  clustered, the argmax is mostly luck, and the correct report
+  is the cluster width next to the winner, not the winner alone.
 - Why cleanup gets its own day, with a guard test: docstrings written
   in Week 1 are cheap because the design decisions are still fresh;
   written in Week 4 they would be archaeology. Day 7's
