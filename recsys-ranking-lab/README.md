@@ -45,6 +45,9 @@ tests/        data validation tests for the generator and split (Day 2)
               + tuning tests: validation-split partition, simplex
                 grid, tensor-vs-harness equivalence, pinned winner
                 and pinned test rows (Day 18)
+              + MMR tests: hand-verified greedy selection, lambda-1
+                control reproducing its base exactly, ILD edge
+                cases, pinned lambda sweep rows (Day 19)
 models.py     BaseRecommender interface + popularity baseline (Day 1)
               + random and most-recent baselines (Day 3)
               + content-based recommender on item topic vectors (Day 4)
@@ -106,6 +109,15 @@ tune_blending.py  blend weight tuning on a validation split
               tensor, 35-vector simplex grid (step 0.25) scored from
               the tensor, winner refitted on full train and measured
               once on the test split (Day 18)
+diversify.py  MMR diversification re-ranking: greedy selection
+              maximising lambda * relevance - (1 - lambda) * max
+              topic-cosine similarity to the already-selected set,
+              over a candidate pool of 50, plus intra-list
+              diversity (ILD) measurement (Day 19)
+compare_mmr.py  MMR lambda sweep (1.0 control, 0.7, 0.5, 0.3,
+              0.0 diagnostic) on the equal-weights blend and on
+              popularity, ranking metrics plus ILD on one table
+              (Day 19)
 compare_cold_start.py  warmth simulation (keep 0/1/3/5 interactions
               for sampled users): popularity vs raw content vs the
               Day 5 blended wrapper (Day 5)
@@ -137,11 +149,12 @@ python compare_svd.py             # Day 15: SVD factorization vs best Week 2 row
 python sweep_svd.py               # Day 16: factor-count sweep + interpretability
 python compare_blending.py        # Day 17: fixed preset score blends vs components
 python tune_blending.py           # Day 18: tune blend weights on validation, test once
+python compare_mmr.py             # Day 19: MMR diversification sweep (precision vs ILD)
 python compare_baselines.py --users 100 --items 80 --seed 7 --k 5
                                   # Day 6: any script takes --users/
                                   # --items/--topics/--interactions-per-user/
                                   # --seed/--split-seed/--test-fraction/--k
-python -m unittest discover -s tests -v   # Day 2-18: validation + model tests
+python -m unittest discover -s tests -v   # Day 2-19: validation + model tests
 ```
 
 ## Baseline snapshot (Day 3, default seed, K = 10)
@@ -667,6 +680,55 @@ is no blend of these components, tuned or preset, that beats
 popularity by more than the one-hit margin Day 17 already
 discounted.
 
+## MMR diversification snapshot (Day 19, default seed, K = 10)
+
+Day 19 re-ranks with Maximal Marginal Relevance: greedy selection
+maximising lambda * relevance - (1 - lambda) * (max topic-cosine
+similarity to the items already selected), over a candidate pool
+of 50 for a list of 10. The lambdas are fixed and pre-stated;
+lambda 1.0 is the pure-relevance control and lambda 0.0 the
+pure-diversity diagnostic extreme. ILD is mean intra-list
+diversity (pairwise 1 - topic cosine).
+
+| model | P@10 | R@10 | Hit@10 | Cov@10 | ILD@10 |
+|---|---|---|---|---|---|
+| popularity | 0.1033 | 0.1722 | 0.7233 | 0.1000 | 0.4603 |
+| blend_equal_all | 0.1017 | 0.1694 | 0.7133 | 0.1400 | 0.4601 |
+| mmr_blend lambda 1.0 | 0.1017 | 0.1694 | 0.7133 | 0.1400 | 0.4601 |
+| mmr_blend lambda 0.7 | 0.0963 | 0.1606 | 0.6667 | 0.2150 | 0.5064 |
+| mmr_blend lambda 0.5 | 0.0953 | 0.1589 | 0.6733 | 0.3550 | 0.5686 |
+| mmr_blend lambda 0.3 | 0.0860 | 0.1433 | 0.6267 | 0.4550 | 0.6190 |
+| mmr_blend lambda 0.0 | 0.0650 | 0.1083 | 0.5500 | 0.6600 | 0.6354 |
+| mmr_pop lambda 0.5 | 0.0970 | 0.1617 | 0.6800 | 0.1750 | 0.5333 |
+| mmr_pop lambda 0.0 | 0.0643 | 0.1072 | 0.5233 | 0.3050 | 0.6189 |
+
+Day 19's verdict is a clean, monotone trade - reported as a
+trade, not a win. The control passes exactly: lambda 1.0
+reproduces both base rows digit for digit, so every difference
+below it is the diversification, not an implementation drift.
+Each step down in lambda buys diversity and coverage and pays
+precision, monotonically on all three axes: at lambda 0.5 the
+blend spends 0.0064 of P@10 (0.1017 to 0.0953, about 19 hits in
+3,000 slots) to raise ILD from 0.4601 to 0.5686 and coverage
+from 0.1400 to 0.3550 - two and a half times the catalog
+surfaced. Against the pre-stated budget in `compare_mmr.py`
+(within 0.01 P@10 of the blend), lambda 0.5 is the best trade
+in the sweep; lambda 0.7 buys less diversity (0.5064) for less
+precision (0.0963). Two bounds keep the result honest. First,
+the diversity ceiling here is low: even lambda 0.0 reaches only
+ILD 0.6354, because the candidate pool is still the relevance
+top-50 and the generator's dense Dirichlet topics make most
+item pairs moderately similar (the undiversified lists already
+sit at ILD ~0.46) - MMR cannot manufacture topic distance the
+pool does not contain. Second, whether topic diversity is
+worth *any* precision is a product question this table cannot
+answer: Day 4 showed topic affinity is a weak relevance signal
+on this generator, so the ILD being bought is diversity in a
+space users may not experience as variety. What Day 19
+establishes is the price list, measured on the same split as
+every other day: on this data, diversity is never free, and
+its cost per unit rises as lambda falls.
+
 ## Dataset snapshot (Day 2, default seed)
 
 300 users x 200 items, 9,000 interactions, density 0.1500. Ratings skew
@@ -713,7 +775,7 @@ exactly 20% per user with zero overlapping user-item pairs.
 - [x] Day 16: Latent factor count sweep; factor interpretability notes
 - [x] Day 17: Score blending across models (linear learning-to-rank stage)
 - [x] Day 18: Blend weight tuning on a validation split
-- Day 19: MMR diversification re-ranking
+- [x] Day 19: MMR diversification re-ranking
 - Day 20: Popularity-bias and long-tail analysis of the blended ranker
 - Day 21: Week 3 cleanup and intermediate results table
 
@@ -865,6 +927,25 @@ exactly 20% per user with zero overlapping user-item pairs.
   split makes tuning *honest*, not *reliable*: when the field is
   clustered, the argmax is mostly luck, and the correct report
   is the cluster width next to the winner, not the winner alone.
+- Why diversification needs a candidate pool, not just a
+  re-ranker: re-ordering the top-10 can never change the set,
+  so Precision@K, coverage and set diversity are all frozen -
+  Day 19's MMR selects 10 from the base ranker's top-50, which
+  is what lets coverage move at all (0.1400 to 0.3550 at
+  lambda 0.5). And why it ships with a control: lambda 1.0 must
+  reproduce the base list exactly, and in the tests it does -
+  without that check, a "diversification cost" could just be
+  an implementation bug wearing a lambda.
+- Why a diversity gain is reported as a price list, not a win:
+  Day 19's trade is monotone in both directions (P@10 0.1017 to
+  0.0650 while ILD rises 0.4601 to 0.6354 as lambda falls to 0),
+  so there is no lambda that is simply "better" - there is a
+  menu, and choosing from it is a product decision about what
+  a unit of topic diversity is worth, made harder here by
+  Day 4's finding that topics are a weak relevance signal on
+  this generator. Reporting only the ILD column would be the
+  same one-column storytelling the Day 11 sweep notes warn
+  against.
 - Why cleanup gets its own day, with a guard test: docstrings written
   in Week 1 are cheap because the design decisions are still fresh;
   written in Week 4 they would be archaeology. Day 7's
